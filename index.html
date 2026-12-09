@@ -285,6 +285,24 @@
             <label for="wakeDurInput">按鍵喚醒保持醒著分鐘（wake_duration，選填 1–60，留空不覆蓋）</label>
             <input id="wakeDurInput" type="number" min="1" max="60" placeholder="例如 5" />
           </div>
+
+          <!-- F. 遠端每日固定靜音同步時間 -->
+          <h3>🔄 遠端每日固定靜音同步時間（絕不出聲）</h3>
+          <div class="row-2">
+            <div class="row">
+              <label for="dailySyncMode">每日固定時刻靜音同步</label>
+              <select id="dailySyncMode">
+                <option value="keep" selected>不覆蓋（保留機身原有設定）</option>
+                <option value="on">開啟每日固定時刻靜音同步</option>
+                <option value="off">關閉每日固定時刻靜音同步</option>
+              </select>
+            </div>
+            <div id="dailySyncTimeWrap" class="row hidden">
+              <label for="dailySyncTimeInput">每日靜音同步時刻（daily_sync_time）</label>
+              <input id="dailySyncTimeInput" type="time" value="00:00" />
+            </div>
+          </div>
+          <p class="sub">例如設 <code>00:00</code> 零點準時靜靜同步 Gist 祝福／圖畫／NFC，保證全程唔會發出音效！</p>
         </div>
       </div>
 
@@ -587,6 +605,9 @@ const wakeStartInput = document.getElementById('wakeStartInput');
 const wakeEndInput = document.getElementById('wakeEndInput');
 const wakeDurRow = document.getElementById('wakeDurRow');
 const wakeDurInput = document.getElementById('wakeDurInput');
+const dailySyncMode = document.getElementById('dailySyncMode');
+const dailySyncTimeWrap = document.getElementById('dailySyncTimeWrap');
+const dailySyncTimeInput = document.getElementById('dailySyncTimeInput');
 const jsonSizeBadge = document.getElementById('jsonSizeBadge');
 const gistSummary = document.getElementById('gistSummary');
 const copyMasterJsonBtn = document.getElementById('copyMasterJsonBtn');
@@ -615,6 +636,7 @@ function syncMasterVisibility() {
   const wm = wakeMode.value;
   wakeTimesWrap.classList.toggle('hidden', wm !== 'on');
   wakeDurRow.classList.toggle('hidden', wm === 'keep');
+  dailySyncTimeWrap.classList.toggle('hidden', dailySyncMode.value !== 'on');
 }
 
 function buildMasterPayload() {
@@ -691,6 +713,14 @@ function buildMasterPayload() {
     }
   }
 
+  // Remote Daily Fixed Silent Sync Time
+  if (dailySyncMode.value === 'on') {
+    payload.daily_sync_enabled = true;
+    payload.daily_sync_time = dailySyncTimeInput.value || '00:00';
+  } else if (dailySyncMode.value === 'off') {
+    payload.daily_sync_enabled = false;
+  }
+
   return payload;
 }
 
@@ -715,7 +745,9 @@ function saveDraftState() {
       wakeMode: wakeMode.value,
       wakeStart: wakeStartInput.value,
       wakeEnd: wakeEndInput.value,
-      wakeDur: wakeDurInput.value
+      wakeDur: wakeDurInput.value,
+      dailySyncMode: dailySyncMode.value,
+      dailySyncTime: dailySyncTimeInput.value
     }));
   } catch {}
 }
@@ -744,6 +776,8 @@ function restoreDraftState() {
     if (s.wakeStart) wakeStartInput.value = s.wakeStart;
     if (s.wakeEnd) wakeEndInput.value = s.wakeEnd;
     if (s.wakeDur !== undefined) wakeDurInput.value = s.wakeDur;
+    if (s.dailySyncMode) dailySyncMode.value = s.dailySyncMode;
+    if (s.dailySyncTime) dailySyncTimeInput.value = s.dailySyncTime;
   } catch {}
 }
 
@@ -786,12 +820,20 @@ function rebuildMasterJson() {
     wakeDesc = `關閉每日定時喚醒${payload.wake_duration ? `（醒 ${payload.wake_duration} 分鐘）` : ''}`;
   }
 
+  let syncDesc = '保留機身原有設定';
+  if (payload.daily_sync_enabled === true) {
+    syncDesc = `每日 ${payload.daily_sync_time || '00:00'} 靜音同步`;
+  } else if (payload.daily_sync_enabled === false) {
+    syncDesc = '關閉每日固定同步';
+  }
+
   gistSummary.innerHTML = [
     ['路線牌／標題', `${payload.route || '1210'} · ${payload.title || '（無標題）'}`],
     ['待機圖畫', artDesc],
     ['休眠音效', soundDesc],
     ['NFC 連結', nfcDesc],
-    ['喚醒設定', wakeDesc]
+    ['喚醒設定', wakeDesc],
+    ['每日靜音同步', syncDesc]
   ].map(([k, v]) => `<div class="summary-item"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`).join('');
 
   saveDraftState();
@@ -801,7 +843,8 @@ function rebuildMasterJson() {
   routeInput, titleInput, msgInput, sigInput, artSource, artUrlInput,
   soundMode, soundBuiltinSelect, gistAudioUrlInput, soundNotesInput,
   volOverride, gistVolRange, gistRepeatSelect, gistSoundIdInput,
-  gistNfcUrlInput, wakeMode, wakeStartInput, wakeEndInput, wakeDurInput
+  gistNfcUrlInput, wakeMode, wakeStartInput, wakeEndInput, wakeDurInput,
+  dailySyncMode, dailySyncTimeInput
 ].forEach(el => {
   el.addEventListener('input', () => { rebuildMasterJson(); renderAll(); });
   el.addEventListener('change', () => { rebuildMasterJson(); renderAll(); });
@@ -895,6 +938,14 @@ fetchLiveGistBtn.addEventListener('click', async () => {
     if (typeof obj.wake_start === 'string') wakeStartInput.value = obj.wake_start;
     if (typeof obj.wake_end === 'string') wakeEndInput.value = obj.wake_end;
     wakeDurInput.value = (obj.wake_duration !== undefined && obj.wake_duration !== null) ? String(obj.wake_duration) : '';
+    const syncFlag = obj.daily_sync_enabled ?? obj.sync_enabled;
+    if (typeof syncFlag === 'boolean') {
+      dailySyncMode.value = syncFlag ? 'on' : 'off';
+    } else {
+      dailySyncMode.value = 'keep';
+    }
+    const syncTimeStr = obj.daily_sync_time || obj.sync_time;
+    if (typeof syncTimeStr === 'string') dailySyncTimeInput.value = syncTimeStr;
 
     gistFetchStatus.className = 'status ok';
     gistFetchStatus.textContent = '✓ 已成功載入你現時線上 Gist 嘅所有設定！';
@@ -925,6 +976,8 @@ resetGistBtn.addEventListener('click', () => {
   wakeStartInput.value = '08:00';
   wakeEndInput.value = '09:00';
   wakeDurInput.value = '';
+  dailySyncMode.value = 'keep';
+  dailySyncTimeInput.value = '00:00';
   gistFetchStatus.className = 'status ok';
   gistFetchStatus.textContent = '✓ 已重設為生日預設設定。';
   rebuildMasterJson();
