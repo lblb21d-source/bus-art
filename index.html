@@ -235,12 +235,12 @@
               <div class="row">
                 <label for="gistRepeatSelect">重播次數（sound_repeat）</label>
                 <select id="gistRepeatSelect">
-                  <option value="0" selected>沿用機身預設</option>
-                  <option value="1">1 次</option>
+                  <option value="1" selected>1 次</option>
                   <option value="2">2 次</option>
                   <option value="3">3 次</option>
                   <option value="4">4 次</option>
                   <option value="5">5 次</option>
+                  <option value="0">沿用機身預設（不寫入 JSON）</option>
                 </select>
               </div>
             </div>
@@ -478,6 +478,17 @@
             </div>
           </div>
 
+          <div class="row">
+            <label for="wavRepeatSelect">套用去 Gist 時嘅重播次數（sound_repeat）</label>
+            <select id="wavRepeatSelect">
+              <option value="1" selected>1 次</option>
+              <option value="2">2 次</option>
+              <option value="3">3 次</option>
+              <option value="4">4 次</option>
+              <option value="5">5 次</option>
+            </select>
+          </div>
+
           <label class="check"><input id="wavNormalize" type="checkbox" checked /> 自動放大音量（Normalize，令 Note 4 細喇叭更大聲清晰）</label>
           <label class="check"><input id="wavFade" type="checkbox" checked /> 開頭／結尾 0.15 秒淡入淡出（避免「啪」一聲）</label>
         </div>
@@ -516,7 +527,7 @@
 <script>
 const LIVE_GIST_RAW_URL = 'https://gist.githubusercontent.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/raw';
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/lblb21d-source/bus-art/main/';
-const STORAGE_KEY = 'transitink_gist_studio_v2';
+const STORAGE_KEY = 'transitink_gist_studio_v3';
 const ORIG_BUS_TINK1 = 'TINK1:VElOS8gAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////8AAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAf///////////////////////gAAAAAAAAf///////////////////////+AAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAABwAAAAANhwAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAH8YAAAAAAAAAAAAAAAAAAAAAP//xgAAAAB/OAAAAAAAAAAAAAAAAAAAAAH//+cAAAAAPjAP///AH///gD///wB///4D/k/zAAAAABwwEAAAICAAAEBAAACAgAABA/wH8wAAAAAIMCAAABBAAAAggAAAQQAAAIP8B/MAAAAAADAgAAAQQAAAIIAAAEEAAACD/g/zAAAAAAAwIAAAEEAAACCAAABBAAAAg/8f8wAAAAAAMCAAABBAAAAggAAAQQAAAIP/v/MAAAAAADAgAAAQQAAAIIAAAEEAAACD///zAAAAAAAwIAAAEEAAACCAAABBAAAAgf//4wAAAAAAMCAAABBAAAAggAAAQQAAAID//8MAAAAAADAgAAAQQA2AIIAAAEEAAACAAAADAAAAAAAwIAAAEEAfwCCAAABBAAAAgAAAAwAAAAAAMCAAABBAH8AggAAAQQAAAIH//+MAAAAAADAgAAAQQA+AIIAAAEEAAACDAAAzAAAAAIAwIAAAEEAHACCAAABBAAAAggAAEwAAAADAMCAAABBAAgAggAAAQQAAAIIAABMAAAAAwDAgAAAQQAAAIIAAAEEAAACCAAATAAAAAIAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAgAAAQQAAAIIAAAEEAAACCAAATAAAAAAAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAQAAAgIAAAQEAAAICAAAEDAAAzAAAAAAAwD///wB///4A///8Af//+Af//4wAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAA//////////////////////////wAAAAAAP/////////////////////////8AAfwAAD//////////////////////////AAb7AAAwAAAAAAAAAAAAAAAAAAAAAAAAAwALBoAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAHAHAAD//////////////////////////ADAAYAAwAAAAAAAAAAAAAAAAAAAAAAAAAwBQAFAAMAAAAAAAAAAAAAAAAAAAAAAAAAMEYAAwADAAAAAAAAAAAAAAAAAAAAAAAAADDqDYKAAwAAAAAAAAAAAAAAAAH///gH//ww7B/BgAMA////AH///4A///wDACAMCAACMOwfwYADAQAAAICAAABAQAACAgAgBBAAAT/sD4GAAwIAAABBAAAAIIAAAQJ/L+QQAAEw7AcBgAMCAAAAQQAAACCAAAECQSgkEAABMOwCAYADAgAAAEEAAAAggAABAkEoJBAAATDqAAKAAwIAAABBAAAAIIAAAQJBKCQQAAEw5gADAAMCAAAAQQAAACCAAAECQSgkEAABMEUABQADAgAAAEEAAAAggAABAkEoJBAAATADAAYAAwIAAABBAAAAIIAAAQJBKCQQAAEwAcAcAAMCAAAAQQAAACCAAAECQSgkEAABMACwaAADAgAAAEEAAAAggAABAkEoJBAAATAAb7AAAwIAAABBAAAAIIAAAQJBKCQQAAEwAB/AAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAkEoJBAAATAABgAAAwIAAABBAAAAIIAAAQJBKCQQAAEwAAYAAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAn8v5BAAATAABgAAAwIAAABBAAAAIIAAAQIAIAQQAAEwAAYAAAMBAAAAgIAAAEBAAAICACAECAACMAAGAAADAP///wB///+AP//8AgAgBAf//DAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAAAwAAYAAAMAAAAAAAAAAAAAAAACACAEAAAAMAAGAAADAAAAAAAAAAAAAAAAAgAgBAAABDAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAB8wAAYAAAMAAAAAAAAAAAAAAAACACAEAAAfMAAGAAADAAAAAAAAAAAAAAAAAgAgAAAAO7AABgAAAwAAAAAAAAAAAAAAAAIAIAAAAB8wAAYAAAMAAAAAgAAAAAAAAAACACAIAAAfMAAGAAADAAAAD/gAAAAAAAAAAgAg/4AABDAABgAAAwAAAD/+AAAAAAAAAAIAA//gAAAwAAYAAAOAAAB//wAAAAAAAAACAAf/8AAB/AAGAAABgAAA//+AAAAAAAAAAgAP//gAAfwABgAAAcAAAf9/wAAAAAAAAAMAH/f8AAH8AAYAAADgAAH4D8AAAAAAAAAB/h+A/AAB/AAGAAAAcAAD8AfgAAAAAAAAAAA/AH4AA4AABgAAADwAA+AD4AAAAAAAAAAAPgA+AA8AAAYAAAAf/+Pgg+P//////////j4IPj/+AAAGAAAAB//j4cPj//////////4+HD4/+AAABgAAAAAAB8Ph8AAAAAAAAAAAfD4fAAAAAAYAAAAAAAPhw+AAAAAAAAAAAD4cPgAAAAAGAAAAAAAD4IPgAAAAAAAAAAA+CD4AAAAABgAAAAAAA+AD4AAAAAAAAAAAPgA+AAAAAAYAAAAAAAPwB+AAAAAAAAAAAD8AfgAAAAAGAAAAAAAB+A/AAAAAAAAAAAAfgPwAAAAABgAAAAAAAf9/wAAAAAAAAAAAH/f8AAAAAAYAAAAAAAD//4AAAAAAAAAAAA//+AAAAAAGAAAAAAAAf/8AAAAAAAAAAAAH//AAAAAABgAAAAAAAD/+AAAAAAAAAAAAA//gAAAAAAYAAAAAAAAP+AAAAAAAAAAAAAD/gAAAAAAGAAAAAAAAAIAAAAAAAAAAAAAACAAAAAAABgAP////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8AD/wAP/AA/8AD/wAP/AA/8AD/wAP/AA=';
 
 // ================= TABS =================
@@ -969,7 +980,8 @@ resetGistBtn.addEventListener('click', () => {
   gistAudioUrlInput.value = '';
   volOverride.checked = true;
   gistVolRange.value = '75';
-  gistRepeatSelect.value = '0';
+  gistRepeatSelect.value = '1';
+  if (typeof wavRepeatSelect !== 'undefined' && wavRepeatSelect) wavRepeatSelect.value = '1';
   gistSoundIdInput.value = '';
   gistNfcUrlInput.value = '';
   wakeMode.value = 'keep';
@@ -1226,6 +1238,7 @@ const trimLen = document.getElementById('trimLen');
 const trimLenVal = document.getElementById('trimLenVal');
 const wavRate = document.getElementById('wavRate');
 const wavFileName = document.getElementById('wavFileName');
+const wavRepeatSelect = document.getElementById('wavRepeatSelect');
 const wavNormalize = document.getElementById('wavNormalize');
 const wavFade = document.getElementById('wavFade');
 const wavInfo = document.getElementById('wavInfo');
@@ -1518,13 +1531,15 @@ applyAudioToGistBtn.addEventListener('click', () => {
   wavFileName.value = fname;
   soundMode.value = 'wav';
   gistAudioUrlInput.value = `${GITHUB_RAW_BASE}${fname}`;
+  const wavRep = Number(wavRepeatSelect.value) || 1;
+  gistRepeatSelect.value = String(Math.max(1, Math.min(5, wavRep)));
   if (!gistSoundIdInput.value) {
     const stamp = new Date().toISOString().slice(5, 16).replace(/[-T:]/g, '');
     gistSoundIdInput.value = `voice-${stamp}`;
   }
   switchTab('gist');
   masterStatus.className = 'status ok';
-  masterStatus.textContent = `✓ 已自動填入 audio_url（${fname}），記得先將 .wav 上載到 GitHub bus-art 倉庫！`;
+  masterStatus.textContent = `✓ 已自動填入 audio_url（${fname}）及重播 ${gistRepeatSelect.value} 次，記得先將 .wav 上載到 GitHub bus-art 倉庫！`;
 });
 
 // ================= INIT =================
