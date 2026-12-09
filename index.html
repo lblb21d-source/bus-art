@@ -5,32 +5,36 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="巴士換圖語音" />
-<title>TransitInk OS 待機圖畫＋語音 WAV 轉換器</title>
+<meta name="apple-mobile-web-app-title" content="巴士遠端總控台" />
+<title>TransitInk OS 遠端總控台（Gist 設定＋換圖＋錄音轉 WAV）</title>
 <style>
   :root {
     --bg: #f4f6f9; --card: #ffffff; --text: #142033; --muted: #5a697e;
     --border: #d0d8e4; --accent: #1558d6; --accent-hover: #0f46ad;
-    --danger: #d92d20; --danger-bg: #fef3f2; --ok: #067647; --radius: 12px;
+    --danger: #d92d20; --danger-bg: #fef3f2; --ok: #067647; --ok-bg: #ecfdf3;
+    --radius: 12px;
   }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 14px 12px 52px; display: grid; gap: 14px; }
+  .wrap { max-width: 1020px; margin: 0 auto; padding: 14px 12px 56px; display: grid; gap: 14px; }
   .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
   h1 { margin: 0 0 4px; font-size: 20px; }
   h2 { margin: 0 0 10px; font-size: 16px; }
+  h3 { margin: 14px 0 8px; font-size: 14px; color: var(--accent); border-bottom: 1px solid #e6ecf5; padding-bottom: 4px; }
+  h3:first-child { margin-top: 0; }
   p.sub { margin: 0; color: var(--muted); font-size: 13px; }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  @media (max-width: 560px) { .tabs { grid-template-columns: 1fr; } }
   .tab-btn {
-    padding: 11px 12px; border-radius: 10px; border: 1.5px solid var(--border);
+    padding: 10px 10px; border-radius: 10px; border: 1.5px solid var(--border);
     background: #f8fafc; color: var(--text); font-weight: 700; font-size: 14px; cursor: pointer;
     transition: all .15s ease;
   }
   .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-  @media (max-width: 820px) { .grid { grid-template-columns: 1fr; } }
+  .grid { display: grid; grid-template-columns: 1.12fr 0.88fr; gap: 14px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
   .dropzone {
     position: relative; display: block; border: 2px dashed var(--accent);
     border-radius: var(--radius); padding: 20px 14px; text-align: center;
@@ -50,30 +54,34 @@
     display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
     background: #fff7e6; border: 1px solid #f0c36d; color: #7a4f01; font-size: 13px;
   }
-  .controls { display: grid; gap: 12px; margin-top: 14px; }
+  .controls { display: grid; gap: 11px; margin-top: 10px; }
   .row { display: grid; gap: 5px; }
   .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row-inline { display: flex; gap: 8px; align-items: center; }
+  .row-inline > input { flex: 1; min-width: 0; }
   @media (max-width: 480px) { .row-2 { grid-template-columns: 1fr; } }
   label { font-size: 13px; font-weight: 600; }
-  select, input[type="text"], input[type="number"], textarea {
+  select, input[type="text"], input[type="url"], input[type="number"], input[type="time"], textarea {
     width: 100%; padding: 9px 10px; border: 1px solid var(--border);
-    border-radius: 8px; font: inherit; background: #fff;
+    border-radius: 8px; font: inherit; background: #fff; color: var(--text);
   }
   input[type="range"] { width: 100%; accent-color: var(--accent); height: 28px; }
-  .check { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; cursor: pointer; }
   .bezel { background: #222; padding: 10px; border-radius: 14px; display: inline-block; max-width: 100%; }
   canvas.eink { display: block; width: 100%; max-width: 400px; height: auto; image-rendering: pixelated; background: #f6f6f4; border-radius: 4px; }
   canvas.wave { display: block; width: 100%; height: 96px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; }
-  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .btns-1 { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
   @media (max-width: 520px) { .btns { grid-template-columns: 1fr; } }
-  button, a.btn-link {
+  button {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 11px 14px; border-radius: 9px; border: 1px solid var(--border);
-    background: #fff; color: var(--text); font-weight: 600; font-size: 14px;
-    cursor: pointer; text-decoration: none; text-align: center;
+    padding: 10px 13px; border-radius: 9px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); font-weight: 600; font-size: 14px; cursor: pointer;
   }
-  button.primary, a.btn-link.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  button.primary:hover, a.btn-link.primary:hover { background: var(--accent-hover); }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover { background: var(--accent-hover); }
+  button.soft { background: #eef4ff; border-color: #bfd4ff; color: var(--accent); }
+  button.small { padding: 8px 10px; font-size: 13px; white-space: nowrap; }
   button.rec { background: var(--danger); border-color: var(--danger); color: #fff; }
   button.rec.recording { animation: pulse 1.1s infinite; }
   @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(217,45,32,.45); } 50% { box-shadow: 0 0 0 10px rgba(217,45,32,0); } }
@@ -83,7 +91,7 @@
     border: 1px solid var(--accent); color: var(--accent); text-decoration: none;
     font-weight: 600; font-size: 14px; background: #f5f8ff; margin-top: 8px;
   }
-  .out { font-family: ui-monospace, Consolas, monospace; font-size: 12px; min-height: 96px; background: #f8fafc; word-break: break-all; }
+  .out { font-family: ui-monospace, Consolas, monospace; font-size: 12px; min-height: 110px; background: #f8fafc; word-break: break-all; }
   .status { font-size: 13px; color: var(--accent); font-weight: 600; min-height: 20px; margin: 8px 0 0; }
   .status.ok { color: var(--ok); }
   .err { color: var(--danger); }
@@ -96,28 +104,228 @@
   .meter-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #1558d6, #12b76a, #f79009, #d92d20); transition: width 60ms linear; }
   audio { width: 100%; margin-top: 6px; }
   .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #e8f0fe; color: #1558d6; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
   .pill.live { background: var(--danger-bg); color: var(--danger); }
+  .pill.warn { background: #fff7e6; color: #b54708; }
+  .summary-list { display: grid; gap: 6px; padding: 10px 12px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
+  .summary-item { display: flex; justify-content: space-between; gap: 8px; }
+  .summary-item span { color: var(--muted); }
+  .summary-item strong { text-align: right; word-break: break-all; }
+  .hidden { display: none !important; }
+  .sticky-col { position: sticky; top: 12px; }
+  @media (max-width: 860px) { .sticky-col { position: static; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
-    <h1>TransitInk OS 待機圖畫＋語音工具</h1>
-    <p class="sub">100% 喺你手機／電腦本地處理（絕不上載私隱到第三方伺服器），隨時換 Note 4 待機圖畫同錄製生日語音／音樂 WAV！</p>
+    <h1>🚌 TransitInk OS 遠端總控台</h1>
+    <p class="sub">一站式修改所有 GitHub Gist 遠端設定（祝福語、待機圖畫、音樂／錄音 WAV、重播次數、NFC 連結、每日喚醒時間），100% 本地處理！</p>
     <div id="iosFileWarn" class="warn-banner">
-      <strong>iPhone / 本地檔案提示：</strong>如果你係喺 iOS「檔案」App 預覽開呢個 HTML，蘋果會停用相簿同咪高峰權限；請用 <strong>GitHub Pages（https://）</strong>網址喺 Safari 開啟。
+      <strong>iPhone / 本地檔案提示：</strong>如果你係喺 iOS「檔案」App 預覽開呢個 HTML，蘋果會停用相簿、咪高峰同網絡載入；請用 <strong>GitHub Pages（https://）</strong>網址喺 Safari 開啟。
     </div>
     <div class="tabs" role="tablist">
-      <button id="tabArtBtn" class="tab-btn active" type="button" role="tab" aria-selected="true">🖼️ 圖片轉墨水屏</button>
+      <button id="tabGistBtn" class="tab-btn active" type="button" role="tab" aria-selected="true">🎛️ Gist 總控台</button>
+      <button id="tabArtBtn" class="tab-btn" type="button" role="tab" aria-selected="false">🖼️ 圖片轉墨水屏</button>
       <button id="tabAudioBtn" class="tab-btn" type="button" role="tab" aria-selected="false">🎙️ 錄音／音樂轉 WAV</button>
     </div>
   </div>
 
-  <!-- ================= TAB 1: IMAGE CONVERTER ================= -->
-  <div id="panelArt" class="tab-panel active">
+  <!-- ================= TAB 1: MASTER GIST CONTROL PANEL ================= -->
+  <div id="panelGist" class="tab-panel active">
     <div class="grid">
       <div class="card">
-        <h2>1. 選擇圖片與調整效果</h2>
+        <div class="rec-head" style="margin-bottom:10px;">
+          <h2 style="margin:0;">1. 遠端設定表單</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="fetchLiveGistBtn" class="soft small" type="button">📥 載入現有 Gist</button>
+            <button id="resetGistBtn" class="small" type="button">♻️ 重設預設</button>
+          </div>
+        </div>
+        <p id="gistFetchStatus" class="status" style="margin-top:0;margin-bottom:8px;"></p>
+
+        <div class="controls" style="margin-top:0;">
+          <!-- A. 祝福文字 -->
+          <h3>💬 祝福畫面文字</h3>
+          <div class="row-2">
+            <div class="row">
+              <label for="routeInput">巴士路線牌號碼（route）</label>
+              <input id="routeInput" type="text" value="1210" maxlength="16" placeholder="1210" />
+            </div>
+            <div class="row">
+              <label for="titleInput">祝福標題（title）</label>
+              <input id="titleInput" type="text" value="生日快樂 ♥" maxlength="64" placeholder="生日快樂 ♥" />
+            </div>
+          </div>
+          <div class="row">
+            <label for="msgInput">多行祝福語（message，建議 2–3 行）</label>
+            <textarea id="msgInput" rows="3">每一班車都平安準時，
+願你每天都開開心心，
+陪你搭去每個想去的地方。</textarea>
+          </div>
+          <div class="row">
+            <label for="sigInput">右下角署名（signature，留空則隱藏）</label>
+            <input id="sigInput" type="text" value="— 專屬於你的巴士站" maxlength="64" />
+          </div>
+
+          <!-- B. 上方待機圖畫 -->
+          <h3>🖼️ 上方待機圖畫</h3>
+          <div class="row">
+            <label for="artSource">圖畫來源</label>
+            <select id="artSource">
+              <option value="default" selected>機身預設：香港雙層巴士＋線條小狗等車（最慳位）</option>
+              <option value="orig_bus">經典備份：原版香港雙層巴士（1210）</option>
+              <option value="custom_b64">使用「🖼️ 圖片轉墨水屏」轉好嘅自訂圖畫（art_b64）</option>
+              <option value="art_url">輸入遠端圖片檔直鏈（art_url）</option>
+            </select>
+          </div>
+          <div id="artCustomNotice" class="row hidden">
+            <p class="sub" id="artCustomInfo">尚未喺「🖼️ 圖片轉墨水屏」分頁轉換圖片。</p>
+            <button type="button" class="soft small" onclick="switchTab('art')">去「🖼️ 圖片轉墨水屏」揀相 →</button>
+          </div>
+          <div id="artUrlRow" class="row hidden">
+            <label for="artUrlInput">遠端圖片代碼直鏈（art_url，必須 https://）</label>
+            <input id="artUrlInput" type="url" maxlength="256" placeholder="https://raw.githubusercontent.com/lblb21d-source/bus-art/main/art.txt" />
+          </div>
+
+          <!-- C. 音效 / 語音控制 -->
+          <h3>🎵 休眠音效／錄音 WAV 控制</h3>
+          <div class="row">
+            <label for="soundMode">音效模式</label>
+            <select id="soundMode">
+              <option value="device">沿用機身 Web 設定頁預設（不覆蓋）</option>
+              <option value="builtin" selected>指定內置八音盒旋律（sound）</option>
+              <option value="wav">播放雲端錄音／歌曲 WAV（audio_url）</option>
+              <option value="notes">自訂簡譜音符（sound）</option>
+              <option value="none">遠端暫時靜音（sound: "none"）</option>
+            </select>
+          </div>
+
+          <div id="soundBuiltinRow" class="row">
+            <label for="soundBuiltinSelect">內置八音盒旋律</label>
+            <select id="soundBuiltinSelect">
+              <option value="happy_birthday" selected>happy_birthday（生日快樂八音盒）</option>
+              <option value="bus_chime">bus_chime（巴士報站叮咚）</option>
+              <option value="sweet_chime">sweet_chime（甜蜜短提示音）</option>
+              <option value="twinkle">twinkle（小星星八音盒）</option>
+              <option value="canon">canon（卡農浪漫片段）</option>
+            </select>
+          </div>
+
+          <div id="soundWavRow" class="row hidden">
+            <label for="gistAudioUrlInput">雲端 WAV 直鏈（audio_url，必須 https://）</label>
+            <input id="gistAudioUrlInput" type="url" maxlength="256" placeholder="https://raw.githubusercontent.com/lblb21d-source/bus-art/main/birthday_voice.wav" />
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
+              <button type="button" class="soft small" onclick="switchTab('audio')">去「🎙️ 錄音／轉 WAV」製作 →</button>
+              <a class="link-soft" style="margin:0;padding:7px 10px;font-size:13px;" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">上載 WAV 去 GitHub →</a>
+            </div>
+          </div>
+
+          <div id="soundNotesRow" class="row hidden">
+            <label for="soundNotesInput">自訂簡譜（格式：音高:拍數，逗號分隔，R 代表休止）</label>
+            <input id="soundNotesInput" type="text" maxlength="256" value="C5:4,E5:4,G5:4,C6:2" placeholder="C5:4,E5:4,G5:4,C6:2" />
+          </div>
+
+          <div id="soundDetailWrap" class="controls" style="margin-top:0;">
+            <div class="row-2">
+              <div class="row">
+                <label class="check" style="margin-bottom:2px;"><input id="volOverride" type="checkbox" checked /> 覆蓋音量（<span id="gistVolVal">75</span>%）</label>
+                <input id="gistVolRange" type="range" min="10" max="100" step="5" value="75" />
+              </div>
+              <div class="row">
+                <label for="gistRepeatSelect">重播次數（sound_repeat）</label>
+                <select id="gistRepeatSelect">
+                  <option value="0" selected>沿用機身預設</option>
+                  <option value="1">1 次</option>
+                  <option value="2">2 次</option>
+                  <option value="3">3 次</option>
+                  <option value="4">4 次</option>
+                  <option value="5">5 次</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <label for="gistSoundIdInput">防重複編號（sound_id，留空＝每次入休眠都播；填新編號＝只觸發一次）</label>
+              <div class="row-inline">
+                <input id="gistSoundIdInput" type="text" maxlength="64" placeholder="留空或按右邊產生新編號（如 msg-1210-01）" />
+                <button id="genSoundIdBtn" class="soft small" type="button">🎲 新編號</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- D. NFC 遠端設定 -->
+          <h3>📱 NFC 機背感應連結（遠端改寫 NT3H）</h3>
+          <div class="row">
+            <label for="gistNfcUrlInput">遠端 NFC 網址（nfc_url，留空則沿用機身預設）</label>
+            <input id="gistNfcUrlInput" type="url" maxlength="256" placeholder="https://youtu.be/... 或 Spotify／相簿網址" />
+            <p class="sub">支援 <code>https://</code>、<code>http://</code>、<code>mailto:</code>、<code>tel:</code>。更新後用 iPhone 輕嘟機背即開啟。</p>
+          </div>
+
+          <!-- E. 遠端每日喚醒時間 -->
+          <h3>⏰ 遠端每日喚醒時間設定</h3>
+          <div class="row">
+            <label for="wakeMode">每日自動喚醒設定</label>
+            <select id="wakeMode">
+              <option value="keep" selected>不覆蓋（保留機身 Web 設定頁原有時間表）</option>
+              <option value="on">遠端開啟每日定時喚醒（wake_enabled: true）</option>
+              <option value="off">遠端關閉每日定時喚醒（wake_enabled: false）</option>
+            </select>
+          </div>
+          <div id="wakeTimesWrap" class="row-2 hidden">
+            <div class="row">
+              <label for="wakeStartInput">每日自動醒著開始（wake_start）</label>
+              <input id="wakeStartInput" type="time" value="08:00" />
+            </div>
+            <div class="row">
+              <label for="wakeEndInput">每日自動醒著結束（wake_end）</label>
+              <input id="wakeEndInput" type="time" value="09:00" />
+            </div>
+          </div>
+          <div id="wakeDurRow" class="row hidden">
+            <label for="wakeDurInput">按鍵喚醒保持醒著分鐘（wake_duration，選填 1–60，留空不覆蓋）</label>
+            <input id="wakeDurInput" type="number" min="1" max="60" placeholder="例如 5" />
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: LIVE SUMMARY & MASTER JSON OUTPUT -->
+      <div class="card sticky-col">
+        <div class="rec-head" style="margin-bottom:8px;">
+          <h2 style="margin:0;">2. 最終 Gist JSON（一鍵貼上）</h2>
+          <span id="jsonSizeBadge" class="pill ok">0 / 8192 bytes</span>
+        </div>
+
+        <div id="gistSummary" class="summary-list"></div>
+
+        <div class="btns-1">
+          <button id="copyMasterJsonBtn" class="primary" type="button">📋 一鍵複製完整 blessing.json</button>
+        </div>
+        <a class="link-soft" href="https://gist.github.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/edit" target="_blank" rel="noopener">
+          前往我嘅 GitHub Gist 編輯頁貼上 →
+        </a>
+
+        <p id="masterStatus" class="status"></p>
+
+        <div class="row" style="margin-top:8px;">
+          <label for="masterJsonBox">即將貼上 Gist 嘅完整 JSON 內容</label>
+          <textarea id="masterJsonBox" class="out" rows="15" readonly></textarea>
+        </div>
+
+        <p class="sub" style="margin-top:10px;">
+          <strong>手機遠端更新 3 步曲：</strong><br>
+          1. （可選）按上方 <strong>「📥 載入現有 Gist」</strong> 讀取現時設定，只改你想換嗰幾項。<br>
+          2. 按 <strong>「📋 一鍵複製完整 blessing.json」</strong>。<br>
+          3. 按 <strong>「前往 GitHub Gist 編輯頁」</strong> → 全選貼上 → 按 <strong>Update</strong>！
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= TAB 2: IMAGE CONVERTER ================= -->
+  <div id="panelArt" class="tab-panel">
+    <div class="grid">
+      <div class="card">
+        <h2>1. 選擇圖片與調整墨水屏效果</h2>
 
         <div id="dropzone" class="dropzone">
           <input id="fileInput" type="file" accept="image/*" />
@@ -165,28 +373,6 @@
           </div>
 
           <label class="check"><input id="invert" type="checkbox" /> 反色（黑底白線）</label>
-
-          <hr style="border:0;border-top:1px solid var(--border);margin:4px 0;" />
-
-          <div class="row-2">
-            <div class="row">
-              <label for="routeInput">預覽／JSON 路線牌</label>
-              <input id="routeInput" type="text" value="1210" maxlength="16" />
-            </div>
-            <div class="row">
-              <label for="titleInput">預覽／JSON 標題</label>
-              <input id="titleInput" type="text" value="生日快樂 ♥" maxlength="64" />
-            </div>
-          </div>
-          <div class="row">
-            <label for="msgInput">預覽／JSON 祝福語</label>
-            <textarea id="msgInput" rows="2">祝你生日快樂！
-願你每天都開開心心，平安順遂 ♥</textarea>
-          </div>
-          <div class="row">
-            <label for="sigInput">預覽／JSON 署名</label>
-            <input id="sigInput" type="text" value="專屬幸福巴士 · Just For You" maxlength="64" />
-          </div>
         </div>
       </div>
 
@@ -198,35 +384,24 @@
           </div>
         </div>
         <div class="btns">
-          <button id="copyJsonBtn" class="primary" type="button" disabled>複製單檔完整 blessing.json（推薦）</button>
+          <button id="applyArtToGistBtn" class="primary" type="button" disabled>✓ 套用到 Gist 總控台</button>
           <button id="copyArtBtn" type="button" disabled>只複製圖畫代碼（art.txt）</button>
         </div>
-        <a class="link-soft" href="https://gist.github.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/edit" target="_blank" rel="noopener">
-          前往我嘅 GitHub Gist 編輯頁貼上 →
-        </a>
-        <p id="status" class="status"></p>
+        <p id="artStatus" class="status"></p>
         <div class="row" style="margin-top:8px;">
-          <label for="outputBox">轉換結果（<span id="sizeInfo">尚未載入圖片</span>）</label>
-          <textarea id="outputBox" class="out" placeholder="揀好圖片後會自動產生編碼，可直接點上方按鈕複製"></textarea>
+          <label for="outputBox">圖片代碼（<span id="sizeInfo">尚未載入圖片</span>）</label>
+          <textarea id="outputBox" class="out" rows="5" placeholder="揀好圖片後會自動產生 TINK1: 編碼，按「套用到 Gist 總控台」就會自動整合入完整 JSON"></textarea>
         </div>
-        <p class="sub" style="margin-top:10px;">
-          <strong>手機遠端換圖最簡單步驟：</strong><br>
-          1. 揀好圖片並調整深淺／抖動至預覽滿意。<br>
-          2. 按 <strong>「複製單檔完整 blessing.json」</strong>。<br>
-          3. 打開 GitHub Gist → 全選貼上 → 按 Update 即可！<br>
-          想變返機身預設「線條小狗等巴士」？刪去 JSON 入面嘅 <code>art_b64</code> 同 <code>art_url</code> 即可！
-        </p>
       </div>
     </div>
   </div>
 
-  <!-- ================= TAB 2: AUDIO RECORDER & WAV CONVERTER ================= -->
+  <!-- ================= TAB 3: AUDIO RECORDER & WAV CONVERTER ================= -->
   <div id="panelAudio" class="tab-panel">
     <div class="grid">
       <div class="card">
         <h2>1. 即場錄音 或 選擇音樂／語音檔</h2>
 
-        <!-- 直接錄音區 -->
         <div class="rec-box">
           <div class="rec-head">
             <strong>🎙️ 方案一：用手機／電腦直接錄音（最長 20 秒）</strong>
@@ -237,15 +412,14 @@
             <button id="recStartBtn" class="rec" type="button">● 開始錄音</button>
             <button id="recStopBtn" type="button" disabled>■ 停止錄音</button>
           </div>
-          <p class="sub">按「開始錄音」後請允許瀏覽器使用咪高峰；講完按停止就會自動載入下面裁剪區。</p>
+          <p class="sub">按「開始錄音」後允許咪高峰權限；講完按停止即自動載入下面裁剪區。</p>
         </div>
 
-        <!-- 選檔轉 WAV 區 -->
         <div style="margin-top:12px;">
           <div id="audioDropzone" class="dropzone">
             <input id="audioFileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.flac" />
             <strong>🎵 方案二：點此選擇現有語音／歌曲檔</strong>
-            <div style="color:var(--muted);font-size:12px;margin-top:4px;">支援 iPhone 語音備忘錄（.m4a）、MP3、WAV、AAC（可剪出任何 20 秒片段）</div>
+            <div style="color:var(--muted);font-size:12px;margin-top:4px;">支援 iPhone 語音備忘錄（.m4a）、MP3、WAV、AAC（可剪出 1–20 秒片段）</div>
           </div>
           <div class="fallback-picker">
             <label for="audioFileInputPlain">如上方藍框無反應，請直接按系統選檔掣：</label>
@@ -292,52 +466,29 @@
       </div>
 
       <div class="card">
-        <h2>2. 試聽、下載 WAV 同自動產生 Gist JSON</h2>
-        <p class="sub">轉換完成後先喺下面試聽，滿意即下載 WAV 上載去你個 GitHub 倉庫，再複製下面 JSON 貼去 Gist 就搞掂！</p>
+        <h2>2. 試聽、下載 WAV 並套用到 Gist 總控台</h2>
 
-        <div style="margin-top:10px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
+        <div style="margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
           <div style="font-size:13px;font-weight:600;">轉換後 WAV 預覽（<span id="wavInfo">尚未錄音或載入音訊</span>）</div>
           <audio id="wavPlayer" controls playsinline></audio>
         </div>
 
         <div class="btns">
           <button id="downloadWavBtn" class="primary" type="button" disabled>⬇ 下載 Note 4 專用 .wav</button>
-          <button id="copyAudioJsonBtn" type="button" disabled>📋 複製 Gist JSON（已填好網址）</button>
+          <button id="applyAudioToGistBtn" class="soft" type="button" disabled>✓ 套用網址到 Gist 總控台</button>
         </div>
 
-        <div class="btns" style="margin-top:8px;">
-          <a class="link-soft" style="margin-top:0;" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">
-            1. 上載 WAV 去 GitHub bus-art →
-          </a>
-          <a class="link-soft" style="margin-top:0;" href="https://gist.github.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/edit" target="_blank" rel="noopener">
-            2. 去 GitHub Gist 貼上 JSON →
-          </a>
-        </div>
+        <a class="link-soft" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">
+          上載下載好嘅 .wav 去 GitHub bus-art 倉庫 →
+        </a>
 
         <p id="audioStatus" class="status"></p>
 
-        <div class="controls" style="margin-top:10px;">
-          <div class="row-2">
-            <div class="row">
-              <label for="audioVolInput">Gist 指定音量（10–100）</label>
-              <input id="audioVolInput" type="number" min="10" max="100" value="85" />
-            </div>
-            <div class="row">
-              <label for="soundIdInput">防重複編號（sound_id，留空＝每次入休眠都播）</label>
-              <input id="soundIdInput" type="text" placeholder="例如 voice-1210-01" />
-            </div>
-          </div>
-          <div class="row">
-            <label for="audioJsonBox">已自動組裝好嘅 Gist JSON（可直接複製）</label>
-            <textarea id="audioJsonBox" class="out" rows="9" readonly></textarea>
-          </div>
-        </div>
-
-        <p class="sub" style="margin-top:10px;">
-          <strong>3 步播你自己把聲／揀嘅歌：</strong><br>
-          1. 錄音或揀 MP3/M4A → 剪好 20 秒內片段 → 按 <strong>「下載 Note 4 專用 .wav」</strong>。<br>
-          2. 按 <strong>「上載 WAV 去 GitHub bus-art」</strong>，揀啱啱下載嘅 <code>.wav</code> 並按 <strong>Commit changes</strong>。<br>
-          3. 按 <strong>「複製 Gist JSON」</strong> → 貼入你個 Gist 並按 <strong>Update</strong>！下次入休眠畫面就會即刻播你把聲 ♥
+        <p class="sub" style="margin-top:12px;">
+          <strong>使用流程：</strong><br>
+          1. 錄音或揀音樂 → 裁剪 20 秒內片段 → 試聽滿意後按 <strong>「⬇ 下載 Note 4 專用 .wav」</strong>。<br>
+          2. 按 <strong>「上載 WAV 去 GitHub bus-art 倉庫」</strong>，把剛下載嘅 <code>.wav</code> 上載並 Commit。<br>
+          3. 按 <strong>「✓ 套用網址到 Gist 總控台」</strong>，系統會自動幫你填好 <code>audio_url</code> 並跳返總控台一鍵複製完整 JSON！
         </p>
       </div>
     </div>
@@ -345,32 +496,443 @@
 </div>
 
 <script>
-// ================= TAB SWITCHING =================
-const tabArtBtn = document.getElementById('tabArtBtn');
-const tabAudioBtn = document.getElementById('tabAudioBtn');
-const panelArt = document.getElementById('panelArt');
-const panelAudio = document.getElementById('panelAudio');
+const LIVE_GIST_RAW_URL = 'https://gist.githubusercontent.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/raw';
+const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/lblb21d-source/bus-art/main/';
+const STORAGE_KEY = 'transitink_gist_studio_v2';
+const ORIG_BUS_TINK1 = 'TINK1:VElOS8gAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////8AAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAf///////////////////////gAAAAAAAAf///////////////////////+AAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAABwAAAAANhwAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAH8YAAAAAAAAAAAAAAAAAAAAAP//xgAAAAB/OAAAAAAAAAAAAAAAAAAAAAH//+cAAAAAPjAP///AH///gD///wB///4D/k/zAAAAABwwEAAAICAAAEBAAACAgAABA/wH8wAAAAAIMCAAABBAAAAggAAAQQAAAIP8B/MAAAAAADAgAAAQQAAAIIAAAEEAAACD/g/zAAAAAAAwIAAAEEAAACCAAABBAAAAg/8f8wAAAAAAMCAAABBAAAAggAAAQQAAAIP/v/MAAAAAADAgAAAQQAAAIIAAAEEAAACD///zAAAAAAAwIAAAEEAAACCAAABBAAAAgf//4wAAAAAAMCAAABBAAAAggAAAQQAAAID//8MAAAAAADAgAAAQQA2AIIAAAEEAAACAAAADAAAAAAAwIAAAEEAfwCCAAABBAAAAgAAAAwAAAAAAMCAAABBAH8AggAAAQQAAAIH//+MAAAAAADAgAAAQQA+AIIAAAEEAAACDAAAzAAAAAIAwIAAAEEAHACCAAABBAAAAggAAEwAAAADAMCAAABBAAgAggAAAQQAAAIIAABMAAAAAwDAgAAAQQAAAIIAAAEEAAACCAAATAAAAAIAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAgAAAQQAAAIIAAAEEAAACCAAATAAAAAAAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAQAAAgIAAAQEAAAICAAAEDAAAzAAAAAAAwD///wB///4A///8Af//+Af//4wAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAA//////////////////////////wAAAAAAP/////////////////////////8AAfwAAD//////////////////////////AAb7AAAwAAAAAAAAAAAAAAAAAAAAAAAAAwALBoAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAHAHAAD//////////////////////////ADAAYAAwAAAAAAAAAAAAAAAAAAAAAAAAAwBQAFAAMAAAAAAAAAAAAAAAAAAAAAAAAAMEYAAwADAAAAAAAAAAAAAAAAAAAAAAAAADDqDYKAAwAAAAAAAAAAAAAAAAH///gH//ww7B/BgAMA////AH///4A///wDACAMCAACMOwfwYADAQAAAICAAABAQAACAgAgBBAAAT/sD4GAAwIAAABBAAAAIIAAAQJ/L+QQAAEw7AcBgAMCAAAAQQAAACCAAAECQSgkEAABMOwCAYADAgAAAEEAAAAggAABAkEoJBAAATDqAAKAAwIAAABBAAAAIIAAAQJBKCQQAAEw5gADAAMCAAAAQQAAACCAAAECQSgkEAABMEUABQADAgAAAEEAAAAggAABAkEoJBAAATADAAYAAwIAAABBAAAAIIAAAQJBKCQQAAEwAcAcAAMCAAAAQQAAACCAAAECQSgkEAABMACwaAADAgAAAEEAAAAggAABAkEoJBAAATAAb7AAAwIAAABBAAAAIIAAAQJBKCQQAAEwAB/AAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAkEoJBAAATAABgAAAwIAAABBAAAAIIAAAQJBKCQQAAEwAAYAAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAn8v5BAAATAABgAAAwIAAABBAAAAIIAAAQIAIAQQAAEwAAYAAAMBAAAAgIAAAEBAAAICACAECAACMAAGAAADAP///wB///+AP//8AgAgBAf//DAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAAAwAAYAAAMAAAAAAAAAAAAAAAACACAEAAAAMAAGAAADAAAAAAAAAAAAAAAAAgAgBAAABDAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAB8wAAYAAAMAAAAAAAAAAAAAAAACACAEAAAfMAAGAAADAAAAAAAAAAAAAAAAAgAgAAAAO7AABgAAAwAAAAAAAAAAAAAAAAIAIAAAAB8wAAYAAAMAAAAAgAAAAAAAAAACACAIAAAfMAAGAAADAAAAD/gAAAAAAAAAAgAg/4AABDAABgAAAwAAAD/+AAAAAAAAAAIAA//gAAAwAAYAAAOAAAB//wAAAAAAAAACAAf/8AAB/AAGAAABgAAA//+AAAAAAAAAAgAP//gAAfwABgAAAcAAAf9/wAAAAAAAAAMAH/f8AAH8AAYAAADgAAH4D8AAAAAAAAAB/h+A/AAB/AAGAAAAcAAD8AfgAAAAAAAAAAA/AH4AA4AABgAAADwAA+AD4AAAAAAAAAAAPgA+AA8AAAYAAAAf/+Pgg+P//////////j4IPj/+AAAGAAAAB//j4cPj//////////4+HD4/+AAABgAAAAAAB8Ph8AAAAAAAAAAAfD4fAAAAAAYAAAAAAAPhw+AAAAAAAAAAAD4cPgAAAAAGAAAAAAAD4IPgAAAAAAAAAAA+CD4AAAAABgAAAAAAA+AD4AAAAAAAAAAAPgA+AAAAAAYAAAAAAAPwB+AAAAAAAAAAAD8AfgAAAAAGAAAAAAAB+A/AAAAAAAAAAAAfgPwAAAAABgAAAAAAAf9/wAAAAAAAAAAAH/f8AAAAAAYAAAAAAAD//4AAAAAAAAAAAA//+AAAAAAGAAAAAAAAf/8AAAAAAAAAAAAH//AAAAAABgAAAAAAAD/+AAAAAAAAAAAAA//gAAAAAAYAAAAAAAAP+AAAAAAAAAAAAAD/gAAAAAAGAAAAAAAAAIAAAAAAAAAAAAAACAAAAAAABgAP////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8AD/wAP/AA/8AD/wAP/AA/8AD/wAP/AA=';
+
+// ================= TABS =================
+const tabBtns = {
+  gist: document.getElementById('tabGistBtn'),
+  art: document.getElementById('tabArtBtn'),
+  audio: document.getElementById('tabAudioBtn')
+};
+const tabPanels = {
+  gist: document.getElementById('panelGist'),
+  art: document.getElementById('panelArt'),
+  audio: document.getElementById('panelAudio')
+};
 
 function switchTab(which) {
-  const isArt = which === 'art';
-  tabArtBtn.classList.toggle('active', isArt);
-  tabAudioBtn.classList.toggle('active', !isArt);
-  tabArtBtn.setAttribute('aria-selected', String(isArt));
-  tabAudioBtn.setAttribute('aria-selected', String(!isArt));
-  panelArt.classList.toggle('active', isArt);
-  panelAudio.classList.toggle('active', !isArt);
-  if (!isArt) updateAudioJsonBox();
+  Object.keys(tabBtns).forEach(k => {
+    const active = k === which;
+    tabBtns[k].classList.toggle('active', active);
+    tabBtns[k].setAttribute('aria-selected', String(active));
+    tabPanels[k].classList.toggle('active', active);
+  });
+  if (which === 'gist') rebuildMasterJson();
+  if (which === 'art') renderAll();
 }
-tabArtBtn.addEventListener('click', () => switchTab('art'));
-tabAudioBtn.addEventListener('click', () => switchTab('audio'));
+tabBtns.gist.addEventListener('click', () => switchTab('gist'));
+tabBtns.art.addEventListener('click', () => switchTab('art'));
+tabBtns.audio.addEventListener('click', () => switchTab('audio'));
 
 if (location.protocol === 'file:' && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
   document.getElementById('iosFileWarn').style.display = 'block';
 }
 
-// ================= TAB 1: IMAGE CONVERTER =================
-let loadedImage = null;
+// ================= SHARED CLIPBOARD HELPER =================
+async function copyToClipboard(text, targetBox, targetStatus, label) {
+  if (targetBox) targetBox.value = text;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      targetStatus.className = 'status ok';
+      targetStatus.textContent = `✓ 已複製${label}！可以直接貼去 GitHub Gist。`;
+      return;
+    }
+  } catch {}
+  if (targetBox) {
+    targetBox.focus();
+    targetBox.setSelectionRange(0, text.length);
+  }
+  const ok = document.execCommand && document.execCommand('copy');
+  targetStatus.className = 'status ok';
+  targetStatus.textContent = ok
+    ? `✓ 已複製${label}！可以直接貼去 GitHub Gist。`
+    : `已幫你全選${label}，請直接點手機彈出嘅「複製」。`;
+}
+
+// ================= MASTER GIST FORM ELEMENTS =================
+const fetchLiveGistBtn = document.getElementById('fetchLiveGistBtn');
+const resetGistBtn = document.getElementById('resetGistBtn');
+const gistFetchStatus = document.getElementById('gistFetchStatus');
+const routeInput = document.getElementById('routeInput');
+const titleInput = document.getElementById('titleInput');
+const msgInput = document.getElementById('msgInput');
+const sigInput = document.getElementById('sigInput');
+const artSource = document.getElementById('artSource');
+const artCustomNotice = document.getElementById('artCustomNotice');
+const artCustomInfo = document.getElementById('artCustomInfo');
+const artUrlRow = document.getElementById('artUrlRow');
+const artUrlInput = document.getElementById('artUrlInput');
+const soundMode = document.getElementById('soundMode');
+const soundBuiltinRow = document.getElementById('soundBuiltinRow');
+const soundBuiltinSelect = document.getElementById('soundBuiltinSelect');
+const soundWavRow = document.getElementById('soundWavRow');
+const gistAudioUrlInput = document.getElementById('gistAudioUrlInput');
+const soundNotesRow = document.getElementById('soundNotesRow');
+const soundNotesInput = document.getElementById('soundNotesInput');
+const soundDetailWrap = document.getElementById('soundDetailWrap');
+const volOverride = document.getElementById('volOverride');
+const gistVolRange = document.getElementById('gistVolRange');
+const gistVolVal = document.getElementById('gistVolVal');
+const gistRepeatSelect = document.getElementById('gistRepeatSelect');
+const gistSoundIdInput = document.getElementById('gistSoundIdInput');
+const genSoundIdBtn = document.getElementById('genSoundIdBtn');
+const gistNfcUrlInput = document.getElementById('gistNfcUrlInput');
+const wakeMode = document.getElementById('wakeMode');
+const wakeTimesWrap = document.getElementById('wakeTimesWrap');
+const wakeStartInput = document.getElementById('wakeStartInput');
+const wakeEndInput = document.getElementById('wakeEndInput');
+const wakeDurRow = document.getElementById('wakeDurRow');
+const wakeDurInput = document.getElementById('wakeDurInput');
+const jsonSizeBadge = document.getElementById('jsonSizeBadge');
+const gistSummary = document.getElementById('gistSummary');
+const copyMasterJsonBtn = document.getElementById('copyMasterJsonBtn');
+const masterStatus = document.getElementById('masterStatus');
+const masterJsonBox = document.getElementById('masterJsonBox');
+
 let latestArtCode = '';
+
+function syncMasterVisibility() {
+  artCustomNotice.classList.toggle('hidden', artSource.value !== 'custom_b64');
+  artUrlRow.classList.toggle('hidden', artSource.value !== 'art_url');
+  if (latestArtCode) {
+    artCustomInfo.textContent = `✓ 已連結自訂圖片編碼（${latestArtCode.length} 字元）`;
+  } else {
+    artCustomInfo.textContent = '尚未喺「🖼️ 圖片轉墨水屏」分頁載入圖片（或可載入現有 Gist 內原有嘅 art_b64）。';
+  }
+
+  const sm = soundMode.value;
+  soundBuiltinRow.classList.toggle('hidden', sm !== 'builtin');
+  soundWavRow.classList.toggle('hidden', sm !== 'wav');
+  soundNotesRow.classList.toggle('hidden', sm !== 'notes');
+  soundDetailWrap.classList.toggle('hidden', sm === 'none');
+  gistVolRange.disabled = !volOverride.checked;
+  gistVolVal.textContent = gistVolRange.value;
+
+  const wm = wakeMode.value;
+  wakeTimesWrap.classList.toggle('hidden', wm !== 'on');
+  wakeDurRow.classList.toggle('hidden', wm === 'keep');
+}
+
+function buildMasterPayload() {
+  const payload = {};
+  const route = (routeInput.value || '').trim();
+  const title = (titleInput.value || '').trim();
+  const message = msgInput.value || '';
+  const signature = sigInput.value ?? '';
+
+  if (route) payload.route = route;
+  if (title) payload.title = title;
+  if (message.trim()) payload.message = message;
+  payload.signature = signature;
+
+  // Artwork
+  if (artSource.value === 'orig_bus') {
+    payload.art_b64 = ORIG_BUS_TINK1;
+  } else if (artSource.value === 'custom_b64' && latestArtCode) {
+    payload.art_b64 = latestArtCode;
+  } else if (artSource.value === 'art_url') {
+    const u = (artUrlInput.value || '').trim();
+    if (u) payload.art_url = u;
+  }
+
+  // Sound / Voice
+  const sm = soundMode.value;
+  if (sm === 'none') {
+    payload.sound = 'none';
+  } else if (sm === 'builtin') {
+    payload.sound = soundBuiltinSelect.value;
+  } else if (sm === 'wav') {
+    const aurl = (gistAudioUrlInput.value || '').trim();
+    if (aurl) payload.audio_url = aurl;
+  } else if (sm === 'notes') {
+    const notes = (soundNotesInput.value || '').trim();
+    if (notes) payload.sound = notes;
+  }
+
+  if (sm !== 'none') {
+    if (volOverride.checked) {
+      payload.volume = Math.max(10, Math.min(100, Number(gistVolRange.value) || 75));
+    }
+    const rep = Number(gistRepeatSelect.value) || 0;
+    if (rep >= 1 && rep <= 5) {
+      payload.sound_repeat = rep;
+    }
+    const sid = (gistSoundIdInput.value || '').trim();
+    if (sid) {
+      payload.sound_id = sid;
+    }
+  }
+
+  // NFC
+  const nfcUrl = (gistNfcUrlInput.value || '').trim();
+  if (nfcUrl) {
+    payload.nfc_url = nfcUrl;
+  }
+
+  // Remote Wake Schedule
+  const wm = wakeMode.value;
+  if (wm === 'on') {
+    payload.wake_enabled = true;
+    if (wakeStartInput.value) payload.wake_start = wakeStartInput.value;
+    if (wakeEndInput.value) payload.wake_end = wakeEndInput.value;
+    const dur = Number(wakeDurInput.value);
+    if (Number.isInteger(dur) && dur >= 1 && dur <= 60) {
+      payload.wake_duration = dur;
+    }
+  } else if (wm === 'off') {
+    payload.wake_enabled = false;
+    const dur = Number(wakeDurInput.value);
+    if (Number.isInteger(dur) && dur >= 1 && dur <= 60) {
+      payload.wake_duration = dur;
+    }
+  }
+
+  return payload;
+}
+
+function saveDraftState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      route: routeInput.value,
+      title: titleInput.value,
+      message: msgInput.value,
+      signature: sigInput.value,
+      artSource: artSource.value,
+      artUrl: artUrlInput.value,
+      soundMode: soundMode.value,
+      soundBuiltin: soundBuiltinSelect.value,
+      audioUrl: gistAudioUrlInput.value,
+      soundNotes: soundNotesInput.value,
+      volOverride: volOverride.checked,
+      vol: gistVolRange.value,
+      repeat: gistRepeatSelect.value,
+      soundId: gistSoundIdInput.value,
+      nfcUrl: gistNfcUrlInput.value,
+      wakeMode: wakeMode.value,
+      wakeStart: wakeStartInput.value,
+      wakeEnd: wakeEndInput.value,
+      wakeDur: wakeDurInput.value
+    }));
+  } catch {}
+}
+
+function restoreDraftState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    if (s.route !== undefined) routeInput.value = s.route;
+    if (s.title !== undefined) titleInput.value = s.title;
+    if (s.message !== undefined) msgInput.value = s.message;
+    if (s.signature !== undefined) sigInput.value = s.signature;
+    if (s.artSource && s.artSource !== 'custom_b64') artSource.value = s.artSource;
+    if (s.artUrl !== undefined) artUrlInput.value = s.artUrl;
+    if (s.soundMode) soundMode.value = s.soundMode;
+    if (s.soundBuiltin) soundBuiltinSelect.value = s.soundBuiltin;
+    if (s.audioUrl !== undefined) gistAudioUrlInput.value = s.audioUrl;
+    if (s.soundNotes !== undefined) soundNotesInput.value = s.soundNotes;
+    if (typeof s.volOverride === 'boolean') volOverride.checked = s.volOverride;
+    if (s.vol !== undefined) gistVolRange.value = s.vol;
+    if (s.repeat !== undefined) gistRepeatSelect.value = s.repeat;
+    if (s.soundId !== undefined) gistSoundIdInput.value = s.soundId;
+    if (s.nfcUrl !== undefined) gistNfcUrlInput.value = s.nfcUrl;
+    if (s.wakeMode) wakeMode.value = s.wakeMode;
+    if (s.wakeStart) wakeStartInput.value = s.wakeStart;
+    if (s.wakeEnd) wakeEndInput.value = s.wakeEnd;
+    if (s.wakeDur !== undefined) wakeDurInput.value = s.wakeDur;
+  } catch {}
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function rebuildMasterJson() {
+  syncMasterVisibility();
+  const payload = buildMasterPayload();
+  const jsonText = JSON.stringify(payload, null, 2);
+  masterJsonBox.value = jsonText;
+
+  const byteLen = new TextEncoder().encode(jsonText).length;
+  jsonSizeBadge.textContent = `${byteLen} / 8192 bytes`;
+  if (byteLen > 8192) {
+    jsonSizeBadge.className = 'pill live';
+  } else if (byteLen > 7000) {
+    jsonSizeBadge.className = 'pill warn';
+  } else {
+    jsonSizeBadge.className = 'pill ok';
+  }
+
+  const artDesc = payload.art_b64
+    ? (artSource.value === 'orig_bus' ? '經典原版雙層巴士' : '自訂 1-bit 圖畫 (art_b64)')
+    : (payload.art_url ? '遠端圖片網址 (art_url)' : '機身預設（線條小狗等巴士）');
+
+  let soundDesc = '沿用機身預設';
+  if (payload.sound === 'none') soundDesc = '遠端靜音';
+  else if (payload.audio_url) soundDesc = `雲端 WAV${payload.sound_repeat ? ` ×${payload.sound_repeat}` : ''}`;
+  else if (payload.sound) soundDesc = `${payload.sound}${payload.sound_repeat ? ` ×${payload.sound_repeat}` : ''}`;
+  if (payload.volume) soundDesc += `（${payload.volume}%）`;
+
+  const nfcDesc = payload.nfc_url ? payload.nfc_url : '沿用機身預設';
+
+  let wakeDesc = '保留機身原有設定';
+  if (payload.wake_enabled === true) {
+    wakeDesc = `開啟 ${payload.wake_start || '08:00'} – ${payload.wake_end || '09:00'}${payload.wake_duration ? `（醒 ${payload.wake_duration} 分鐘）` : ''}`;
+  } else if (payload.wake_enabled === false) {
+    wakeDesc = `關閉每日定時喚醒${payload.wake_duration ? `（醒 ${payload.wake_duration} 分鐘）` : ''}`;
+  }
+
+  gistSummary.innerHTML = [
+    ['路線牌／標題', `${payload.route || '1210'} · ${payload.title || '（無標題）'}`],
+    ['待機圖畫', artDesc],
+    ['休眠音效', soundDesc],
+    ['NFC 連結', nfcDesc],
+    ['喚醒設定', wakeDesc]
+  ].map(([k, v]) => `<div class="summary-item"><span>${escapeHtml(k)}</span><strong>${escapeHtml(v)}</strong></div>`).join('');
+
+  saveDraftState();
+}
+
+[
+  routeInput, titleInput, msgInput, sigInput, artSource, artUrlInput,
+  soundMode, soundBuiltinSelect, gistAudioUrlInput, soundNotesInput,
+  volOverride, gistVolRange, gistRepeatSelect, gistSoundIdInput,
+  gistNfcUrlInput, wakeMode, wakeStartInput, wakeEndInput, wakeDurInput
+].forEach(el => {
+  el.addEventListener('input', () => { rebuildMasterJson(); renderAll(); });
+  el.addEventListener('change', () => { rebuildMasterJson(); renderAll(); });
+});
+
+genSoundIdBtn.addEventListener('click', () => {
+  const now = new Date();
+  const pad = n => String(n).padStart(2, '0');
+  gistSoundIdInput.value = `msg-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  rebuildMasterJson();
+});
+
+copyMasterJsonBtn.addEventListener('click', () => {
+  rebuildMasterJson();
+  const byteLen = new TextEncoder().encode(masterJsonBox.value).length;
+  if (byteLen > 8192) {
+    masterStatus.className = 'status err';
+    masterStatus.textContent = '⚠ JSON 超過 8192 bytes 上限，建議改用左半插畫（200×108）或 art_url 外鏈！';
+    return;
+  }
+  copyToClipboard(masterJsonBox.value, masterJsonBox, masterStatus, '完整 blessing.json');
+});
+
+fetchLiveGistBtn.addEventListener('click', async () => {
+  gistFetchStatus.className = 'status';
+  gistFetchStatus.textContent = '正在讀取你現有嘅 GitHub Gist 內容…';
+  try {
+    const resp = await fetch(`${LIVE_GIST_RAW_URL}?t=${Date.now()}`, { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const text = (await resp.text()).trim();
+    if (!text.startsWith('{')) {
+      msgInput.value = text;
+      gistFetchStatus.className = 'status ok';
+      gistFetchStatus.textContent = '✓ 已載入純文字 Gist 內容到祝福語欄位。';
+      rebuildMasterJson();
+      return;
+    }
+    const obj = JSON.parse(text);
+    if (obj.route) routeInput.value = obj.route;
+    if (obj.title !== undefined) titleInput.value = obj.title;
+    if (obj.message !== undefined) msgInput.value = obj.message;
+    if (obj.signature !== undefined) sigInput.value = obj.signature;
+
+    if (obj.art_b64) {
+      if (obj.art_b64 === ORIG_BUS_TINK1) {
+        artSource.value = 'orig_bus';
+      } else {
+        latestArtCode = obj.art_b64;
+        artSource.value = 'custom_b64';
+      }
+    } else if (obj.art_url) {
+      artUrlInput.value = obj.art_url;
+      artSource.value = 'art_url';
+    } else {
+      artSource.value = 'default';
+    }
+
+    const builtinIds = ['happy_birthday', 'bus_chime', 'sweet_chime', 'twinkle', 'canon'];
+    if (obj.audio_url) {
+      soundMode.value = 'wav';
+      gistAudioUrlInput.value = obj.audio_url;
+    } else if (obj.sound === 'none' || obj.sound === 'off') {
+      soundMode.value = 'none';
+    } else if (obj.sound && builtinIds.includes(String(obj.sound).toLowerCase())) {
+      soundMode.value = 'builtin';
+      soundBuiltinSelect.value = String(obj.sound).toLowerCase();
+    } else if (obj.sound) {
+      soundMode.value = 'notes';
+      soundNotesInput.value = obj.sound;
+    } else {
+      soundMode.value = 'device';
+    }
+
+    if (obj.volume !== undefined && obj.volume !== null) {
+      volOverride.checked = true;
+      gistVolRange.value = Math.max(10, Math.min(100, Number(obj.volume) || 75));
+    } else {
+      volOverride.checked = false;
+    }
+
+    const rep = Number(obj.sound_repeat ?? obj.repeat ?? 0);
+    gistRepeatSelect.value = (rep >= 1 && rep <= 5) ? String(rep) : '0';
+    gistSoundIdInput.value = obj.sound_id || '';
+    gistNfcUrlInput.value = obj.nfc_url || obj.nfc || '';
+
+    if (typeof obj.wake_enabled === 'boolean') {
+      wakeMode.value = obj.wake_enabled ? 'on' : 'off';
+    } else {
+      wakeMode.value = 'keep';
+    }
+    if (typeof obj.wake_start === 'string') wakeStartInput.value = obj.wake_start;
+    if (typeof obj.wake_end === 'string') wakeEndInput.value = obj.wake_end;
+    wakeDurInput.value = (obj.wake_duration !== undefined && obj.wake_duration !== null) ? String(obj.wake_duration) : '';
+
+    gistFetchStatus.className = 'status ok';
+    gistFetchStatus.textContent = '✓ 已成功載入你現時線上 Gist 嘅所有設定！';
+    rebuildMasterJson();
+    renderAll();
+  } catch (err) {
+    gistFetchStatus.className = 'status err';
+    gistFetchStatus.textContent = `讀取 Gist 失敗：${err.message || err}`;
+  }
+});
+
+resetGistBtn.addEventListener('click', () => {
+  routeInput.value = '1210';
+  titleInput.value = '生日快樂 ♥';
+  msgInput.value = '每一班車都平安準時，\n願你每天都開開心心，\n陪你搭去每個想去的地方。';
+  sigInput.value = '— 專屬於你的巴士站';
+  artSource.value = 'default';
+  artUrlInput.value = '';
+  soundMode.value = 'builtin';
+  soundBuiltinSelect.value = 'happy_birthday';
+  gistAudioUrlInput.value = '';
+  volOverride.checked = true;
+  gistVolRange.value = '75';
+  gistRepeatSelect.value = '0';
+  gistSoundIdInput.value = '';
+  gistNfcUrlInput.value = '';
+  wakeMode.value = 'keep';
+  wakeStartInput.value = '08:00';
+  wakeEndInput.value = '09:00';
+  wakeDurInput.value = '';
+  gistFetchStatus.className = 'status ok';
+  gistFetchStatus.textContent = '✓ 已重設為生日預設設定。';
+  rebuildMasterJson();
+  renderAll();
+});
+
+// ================= TAB 2: IMAGE CONVERTER =================
+let loadedImage = null;
 let currentObjectUrl = null;
 
 const dropzone = document.getElementById('dropzone');
@@ -383,21 +945,17 @@ const fitMode = document.getElementById('fitMode');
 const threshold = document.getElementById('threshold');
 const thresholdVal = document.getElementById('thresholdVal');
 const invert = document.getElementById('invert');
-const routeInput = document.getElementById('routeInput');
-const titleInput = document.getElementById('titleInput');
-const msgInput = document.getElementById('msgInput');
-const sigInput = document.getElementById('sigInput');
 const previewCanvas = document.getElementById('previewCanvas');
 const ctx = previewCanvas.getContext('2d');
+const applyArtToGistBtn = document.getElementById('applyArtToGistBtn');
 const copyArtBtn = document.getElementById('copyArtBtn');
-const copyJsonBtn = document.getElementById('copyJsonBtn');
 const outputBox = document.getElementById('outputBox');
 const sizeInfo = document.getElementById('sizeInfo');
-const statusEl = document.getElementById('status');
+const artStatus = document.getElementById('artStatus');
 
 function setPickStatus(msg, isErr) {
   pickStatus.textContent = msg;
-  pickStatus.className = isErr ? 'status err' : 'status';
+  pickStatus.className = isErr ? 'status err' : 'status ok';
 }
 
 function loadViaFileReader(file) {
@@ -412,7 +970,7 @@ function loadViaFileReader(file) {
     img.onerror = () => setPickStatus('未能解碼此圖片格式（若為 HEIC 請先截圖或轉 JPG/PNG 再選）。', true);
     img.src = reader.result;
   };
-  reader.onerror = () => setPickStatus('讀取檔案失敗，請改用 Chrome / Safari 開啟此頁。', true);
+  reader.onerror = () => setPickStatus('讀取檔案失敗，請改用 Safari / Chrome 開啟此頁。', true);
   reader.readAsDataURL(file);
 }
 
@@ -445,11 +1003,10 @@ dropzone.addEventListener('drop', e => {
   if (e.dataTransfer.files?.[0]) loadFile(e.dataTransfer.files[0]);
 });
 
-[layoutMode, ditherMode, fitMode, threshold, invert, routeInput, titleInput, msgInput, sigInput].forEach(el => {
+[layoutMode, ditherMode, fitMode, threshold, invert].forEach(el => {
   el.addEventListener('input', () => {
     thresholdVal.textContent = threshold.value;
     renderAll();
-    updateAudioJsonBox();
   });
 });
 
@@ -547,7 +1104,9 @@ function renderAll() {
     }
     outputBox.value = res.code;
     sizeInfo.textContent = `${res.w}×${res.h} · ${res.rawBytes} bytes（編碼 ${res.code.length} 字元）`;
-    copyArtBtn.disabled = false; copyJsonBtn.disabled = false;
+    copyArtBtn.disabled = false;
+    applyArtToGistBtn.disabled = false;
+    if (artSource.value === 'custom_b64') rebuildMasterJson();
   } else {
     ctx.strokeStyle = '#9aa5b4'; ctx.setLineDash([4, 3]);
     ctx.strokeRect(isFull ? 12.5 : 14.5, 44.5, artW - 1, artH - 1);
@@ -585,42 +1144,16 @@ function renderAll() {
   ctx.fillText('香港天文台 21°C · 72% · 晴', 12, 291);
 }
 
-async function copyToClipboard(text, targetBox, targetStatus, label) {
-  if (targetBox) targetBox.value = text;
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      targetStatus.className = 'status ok';
-      targetStatus.textContent = `✓ 已複製${label}！可以直接貼去 GitHub Gist。`;
-      return;
-    }
-  } catch {}
-  if (targetBox) {
-    targetBox.focus();
-    targetBox.setSelectionRange(0, text.length);
-  }
-  const ok = document.execCommand && document.execCommand('copy');
-  targetStatus.className = 'status ok';
-  targetStatus.textContent = ok
-    ? `✓ 已複製${label}！可以直接貼去 GitHub Gist。`
-    : `已幫你全選${label}，請直接點手機彈出嘅「複製」。`;
-}
-
-copyArtBtn.addEventListener('click', () => copyToClipboard(latestArtCode, outputBox, statusEl, '圖畫代碼（art.txt）'));
-copyJsonBtn.addEventListener('click', () => {
-  const payload = {
-    route: (routeInput.value || '1210').trim(),
-    title: titleInput.value || '',
-    message: msgInput.value || '',
-    signature: sigInput.value || '',
-    art_b64: latestArtCode
-  };
-  copyToClipboard(JSON.stringify(payload, null, 2), outputBox, statusEl, '單檔完整 blessing.json');
+copyArtBtn.addEventListener('click', () => copyToClipboard(latestArtCode, outputBox, artStatus, '圖畫代碼（art.txt）'));
+applyArtToGistBtn.addEventListener('click', () => {
+  if (!latestArtCode) return;
+  artSource.value = 'custom_b64';
+  switchTab('gist');
+  masterStatus.className = 'status ok';
+  masterStatus.textContent = '✓ 已將自訂圖片整合入下方 blessing.json，可直接一鍵複製！';
 });
 
-renderAll();
-
-// ================= TAB 2: AUDIO RECORDER & WAV CONVERTER =================
+// ================= TAB 3: AUDIO RECORDER & WAV CONVERTER =================
 const MAX_CLIP_SECONDS = 20;
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
@@ -645,30 +1178,26 @@ const wavFade = document.getElementById('wavFade');
 const wavInfo = document.getElementById('wavInfo');
 const wavPlayer = document.getElementById('wavPlayer');
 const downloadWavBtn = document.getElementById('downloadWavBtn');
-const copyAudioJsonBtn = document.getElementById('copyAudioJsonBtn');
+const applyAudioToGistBtn = document.getElementById('applyAudioToGistBtn');
 const audioStatus = document.getElementById('audioStatus');
-const audioVolInput = document.getElementById('audioVolInput');
-const soundIdInput = document.getElementById('soundIdInput');
-const audioJsonBox = document.getElementById('audioJsonBox');
 
-let sourceMono = null;        // Float32Array
+let sourceMono = null;
 let sourceSampleRate = 16000;
 let latestWavBlob = null;
 let latestWavUrl = null;
 
-// Live recording state (Web Audio PCM capture - works natively on iPhone Safari!)
-let recStream = null;
-let recCtx = null;
-let recSource = null;
-let recProc = null;
-let recChunks = [];
-let recSampleRate = 48000;
-let recSamplesCount = 0;
-let recActive = false;
+let recStream = null, recCtx = null, recSource = null, recProc = null;
+let recChunks = [], recSampleRate = 48000, recSamplesCount = 0, recActive = false;
 
 function setAudioLoadStatus(msg, isErr) {
   audioLoadStatus.textContent = msg;
   audioLoadStatus.className = isErr ? 'status err' : 'status ok';
+}
+
+function sanitizeWavFilename(name) {
+  let clean = (name || 'birthday_voice.wav').trim().replace(/[^a-zA-Z0-9._-]+/g, '_');
+  if (!clean.toLowerCase().endsWith('.wav')) clean += '.wav';
+  return clean;
 }
 
 async function startRecording() {
@@ -685,9 +1214,7 @@ async function startRecording() {
     recCtx = new AudioCtx();
     if (recCtx.state === 'suspended') await recCtx.resume();
     recSampleRate = recCtx.sampleRate;
-    recChunks = [];
-    recSamplesCount = 0;
-    recActive = true;
+    recChunks = []; recSamplesCount = 0; recActive = true;
 
     recSource = recCtx.createMediaStreamSource(recStream);
     recProc = recCtx.createScriptProcessor(4096, 1, 1);
@@ -711,9 +1238,7 @@ async function startRecording() {
 
       const sec = recSamplesCount / recSampleRate;
       recBadge.textContent = `● 錄音中 ${sec.toFixed(1)} / ${MAX_CLIP_SECONDS.toFixed(1)} 秒`;
-      if (sec >= MAX_CLIP_SECONDS) {
-        stopRecording();
-      }
+      if (sec >= MAX_CLIP_SECONDS) stopRecording(false);
     };
 
     recSource.connect(recProc);
@@ -754,14 +1279,9 @@ function stopRecording(cancelled = false) {
 
   const merged = new Float32Array(recSamplesCount);
   let offset = 0;
-  for (const chunk of recChunks) {
-    merged.set(chunk, offset);
-    offset += chunk.length;
-  }
+  for (const chunk of recChunks) { merged.set(chunk, offset); offset += chunk.length; }
   const sec = merged.length / recSampleRate;
   recBadge.textContent = `✓ 已錄 ${sec.toFixed(1)} 秒`;
-  const stamp = new Date().toISOString().slice(5, 16).replace(/[-T:]/g, '');
-  if (!soundIdInput.value) soundIdInput.value = `voice-${stamp}`;
   loadMonoSource(merged, recSampleRate, `手機錄音（${sec.toFixed(1)} 秒）`);
 }
 
@@ -777,10 +1297,7 @@ async function loadAudioFile(file) {
     const decoded = await decodeCtx.decodeAudioData(arr.slice(0));
     try { await decodeCtx.close(); } catch {}
 
-    // Downmix to mono Float32Array
-    const len = decoded.length;
-    const mono = new Float32Array(len);
-    const chCount = decoded.numberOfChannels;
+    const len = decoded.length, mono = new Float32Array(len), chCount = decoded.numberOfChannels;
     for (let c = 0; c < chCount; c++) {
       const ch = decoded.getChannelData(c);
       for (let i = 0; i < len; i++) mono[i] += ch[i] / chCount;
@@ -788,7 +1305,6 @@ async function loadAudioFile(file) {
 
     const baseName = (file.name || 'custom_audio').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32) || 'custom_audio';
     wavFileName.value = `${baseName}.wav`;
-    if (!soundIdInput.value) soundIdInput.value = `${baseName}-01`;
     loadMonoSource(mono, decoded.sampleRate, `${file.name}（${decoded.duration.toFixed(1)} 秒）`);
   } catch (err) {
     setAudioLoadStatus(`未能解碼音訊檔：${err.message || '請試用 MP3 / M4A / WAV 格式'}`, true);
@@ -827,12 +1343,9 @@ function loadMonoSource(monoData, rate, label) {
 function drawWaveform(startSec, lenSec) {
   const w = waveCanvas.width, h = waveCanvas.height;
   wctx.clearRect(0, 0, w, h);
-  wctx.fillStyle = '#f8fafc';
-  wctx.fillRect(0, 0, w, h);
+  wctx.fillStyle = '#f8fafc'; wctx.fillRect(0, 0, w, h);
   if (!sourceMono || sourceMono.length === 0) {
-    wctx.fillStyle = '#6c7a8e';
-    wctx.font = '14px sans-serif';
-    wctx.textAlign = 'center';
+    wctx.fillStyle = '#6c7a8e'; wctx.font = '14px sans-serif'; wctx.textAlign = 'center';
     wctx.fillText('錄音或揀選音訊後，此處會顯示波形', w / 2, h / 2 + 5);
     wctx.textAlign = 'left';
     return;
@@ -841,14 +1354,11 @@ function drawWaveform(startSec, lenSec) {
   const totalSec = sourceMono.length / sourceSampleRate;
   const selX1 = Math.floor((startSec / totalSec) * w);
   const selX2 = Math.min(w, Math.ceil(((startSec + lenSec) / totalSec) * w));
-  wctx.fillStyle = '#dbeafe';
-  wctx.fillRect(selX1, 0, Math.max(2, selX2 - selX1), h);
+  wctx.fillStyle = '#dbeafe'; wctx.fillRect(selX1, 0, Math.max(2, selX2 - selX1), h);
 
-  const step = Math.max(1, Math.floor(sourceMono.length / w));
-  const mid = h / 2;
+  const step = Math.max(1, Math.floor(sourceMono.length / w)), mid = h / 2;
   for (let x = 0; x < w; x++) {
-    const i0 = Math.floor((x / w) * sourceMono.length);
-    const i1 = Math.min(sourceMono.length, i0 + step);
+    const i0 = Math.floor((x / w) * sourceMono.length), i1 = Math.min(sourceMono.length, i0 + step);
     let maxAbs = 0;
     for (let i = i0; i < i1; i += Math.max(1, Math.floor((i1 - i0) / 16))) {
       const v = Math.abs(sourceMono[i]);
@@ -858,46 +1368,30 @@ function drawWaveform(startSec, lenSec) {
     wctx.fillStyle = (x >= selX1 && x <= selX2) ? '#1558d6' : '#94a3b8';
     wctx.fillRect(x, mid - barH / 2, 1, barH);
   }
-  wctx.strokeStyle = '#cbd5e1';
-  wctx.beginPath(); wctx.moveTo(0, mid); wctx.lineTo(w, mid); wctx.stroke();
+  wctx.strokeStyle = '#cbd5e1'; wctx.beginPath(); wctx.moveTo(0, mid); wctx.lineTo(w, mid); wctx.stroke();
 }
 
 function resampleLinear(input, inRate, outRate) {
   if (inRate === outRate) return new Float32Array(input);
-  const ratio = inRate / outRate;
-  const outLen = Math.max(1, Math.round(input.length / ratio));
+  const ratio = inRate / outRate, outLen = Math.max(1, Math.round(input.length / ratio));
   const out = new Float32Array(outLen);
   for (let i = 0; i < outLen; i++) {
-    const pos = i * ratio;
-    const idx = Math.floor(pos);
-    const frac = pos - idx;
-    const a = input[idx] || 0;
-    const b = input[Math.min(input.length - 1, idx + 1)] || 0;
-    out[i] = a + (b - a) * frac;
+    const pos = i * ratio, idx = Math.floor(pos), frac = pos - idx;
+    out[i] = (input[idx] || 0) + ((input[Math.min(input.length - 1, idx + 1)] || 0) - (input[idx] || 0)) * frac;
   }
   return out;
 }
 
 function encodeMono16Wav(samples, sampleRate) {
-  const numSamples = samples.length;
-  const dataSize = numSamples * 2;
-  const buf = new ArrayBuffer(44 + dataSize);
-  const view = new DataView(buf);
+  const numSamples = samples.length, dataSize = numSamples * 2;
+  const buf = new ArrayBuffer(44 + dataSize), view = new DataView(buf);
   const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
 
-  writeStr(0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
-  writeStr(8, 'WAVE');
-  writeStr(12, 'fmt ');
-  view.setUint32(16, 16, true);
-  view.setUint16(20, 1, true);           // PCM
-  view.setUint16(22, 1, true);           // Mono
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * 2, true);
-  view.setUint16(32, 2, true);           // block align
-  view.setUint16(34, 16, true);          // 16-bit
-  writeStr(36, 'data');
-  view.setUint32(40, dataSize, true);
+  writeStr(0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeStr(8, 'WAVE');
+  writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true); view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, dataSize, true);
 
   let off = 44;
   for (let i = 0; i < numSamples; i++) {
@@ -908,34 +1402,8 @@ function encodeMono16Wav(samples, sampleRate) {
   return new Blob([buf], { type: 'audio/wav' });
 }
 
-function sanitizeWavFilename(name) {
-  let clean = (name || 'birthday_voice.wav').trim().replace(/[^a-zA-Z0-9._-]+/g, '_');
-  if (!clean.toLowerCase().endsWith('.wav')) clean += '.wav';
-  return clean;
-}
-
-function updateAudioJsonBox() {
-  const fname = sanitizeWavFilename(wavFileName.value);
-  const vol = Math.max(10, Math.min(100, Number(audioVolInput.value) || 85));
-  const sid = (soundIdInput.value || '').trim();
-  const payload = {
-    route: (routeInput.value || '1210').trim(),
-    title: titleInput.value || '生日快樂 ♥',
-    message: msgInput.value || '祝你生日快樂！',
-    signature: sigInput.value || '專屬幸福巴士 · Just For You',
-    audio_url: `https://raw.githubusercontent.com/lblb21d-source/bus-art/main/${fname}`,
-    volume: vol
-  };
-  if (sid) payload.sound_id = sid;
-  audioJsonBox.value = JSON.stringify(payload, null, 2);
-}
-
 function rebuildWav() {
-  if (!sourceMono) {
-    drawWaveform(0, 0);
-    updateAudioJsonBox();
-    return;
-  }
+  if (!sourceMono) { drawWaveform(0, 0); return; }
   const totalSec = sourceMono.length / sourceSampleRate;
   let startSec = Number(trimStart.value) || 0;
   let lenSec = Math.min(MAX_CLIP_SECONDS, Number(trimLen.value) || 10);
@@ -946,35 +1414,26 @@ function rebuildWav() {
   lenSec = Math.min(lenSec, totalSec - startSec);
   trimStartVal.textContent = startSec.toFixed(1);
   trimLenVal.textContent = lenSec.toFixed(1);
-
   drawWaveform(startSec, lenSec);
 
   const i0 = Math.floor(startSec * sourceSampleRate);
   const i1 = Math.min(sourceMono.length, Math.floor((startSec + lenSec) * sourceSampleRate));
-  const slice = sourceMono.subarray(i0, i1);
   const outRate = Number(wavRate.value) || 16000;
-  const resampled = resampleLinear(slice, sourceSampleRate, outRate);
+  const resampled = resampleLinear(sourceMono.subarray(i0, i1), sourceSampleRate, outRate);
 
   if (wavNormalize.checked) {
     let peak = 0;
-    for (let i = 0; i < resampled.length; i++) {
-      const a = Math.abs(resampled[i]);
-      if (a > peak) peak = a;
-    }
+    for (let i = 0; i < resampled.length; i++) { const a = Math.abs(resampled[i]); if (a > peak) peak = a; }
     if (peak > 0.002) {
       const gain = Math.min(8.0, 0.92 / peak);
-      for (let i = 0; i < resampled.length; i++) {
-        resampled[i] = Math.tanh(resampled[i] * gain * 1.05);
-      }
+      for (let i = 0; i < resampled.length; i++) resampled[i] = Math.tanh(resampled[i] * gain * 1.05);
     }
   }
-
   if (wavFade.checked) {
     const fadeSamples = Math.min(Math.floor(resampled.length / 4), Math.floor(outRate * 0.15));
     for (let i = 0; i < fadeSamples; i++) {
       const g = i / Math.max(1, fadeSamples);
-      resampled[i] *= g;
-      resampled[resampled.length - 1 - i] *= g;
+      resampled[i] *= g; resampled[resampled.length - 1 - i] *= g;
     }
   }
 
@@ -983,38 +1442,43 @@ function rebuildWav() {
   latestWavUrl = URL.createObjectURL(latestWavBlob);
   wavPlayer.src = latestWavUrl;
 
-  const kb = (latestWavBlob.size / 1024).toFixed(0);
-  wavInfo.textContent = `${lenSec.toFixed(1)} 秒 · ${outRate} Hz 單聲道 16-bit PCM · ${kb} KB`;
+  wavInfo.textContent = `${lenSec.toFixed(1)} 秒 · ${outRate} Hz 單聲道 16-bit PCM · ${(latestWavBlob.size / 1024).toFixed(0)} KB`;
   downloadWavBtn.disabled = false;
-  copyAudioJsonBtn.disabled = false;
-  updateAudioJsonBox();
+  applyAudioToGistBtn.disabled = false;
 }
 
 [trimStart, trimLen, wavRate, wavNormalize, wavFade].forEach(el => el.addEventListener('input', rebuildWav));
-[wavFileName, audioVolInput, soundIdInput].forEach(el => el.addEventListener('input', updateAudioJsonBox));
 
 downloadWavBtn.addEventListener('click', () => {
   if (!latestWavBlob) return;
   const fname = sanitizeWavFilename(wavFileName.value);
   wavFileName.value = fname;
-  updateAudioJsonBox();
   const a = document.createElement('a');
-  a.href = latestWavUrl;
-  a.download = fname;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  a.href = latestWavUrl; a.download = fname;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
   audioStatus.className = 'status ok';
-  audioStatus.textContent = `✓ 已開始下載 ${fname}！下一步請按「上載 WAV 去 GitHub bus-art」。`;
+  audioStatus.textContent = `✓ 已開始下載 ${fname}！上載去 GitHub bus-art 後即可按「✓ 套用網址到 Gist 總控台」。`;
 });
 
-copyAudioJsonBtn.addEventListener('click', () => {
-  updateAudioJsonBox();
-  copyToClipboard(audioJsonBox.value, audioJsonBox, audioStatus, '含語音網址嘅 Gist JSON');
+applyAudioToGistBtn.addEventListener('click', () => {
+  const fname = sanitizeWavFilename(wavFileName.value);
+  wavFileName.value = fname;
+  soundMode.value = 'wav';
+  gistAudioUrlInput.value = `${GITHUB_RAW_BASE}${fname}`;
+  if (!gistSoundIdInput.value) {
+    const stamp = new Date().toISOString().slice(5, 16).replace(/[-T:]/g, '');
+    gistSoundIdInput.value = `voice-${stamp}`;
+  }
+  switchTab('gist');
+  masterStatus.className = 'status ok';
+  masterStatus.textContent = `✓ 已自動填入 audio_url（${fname}），記得先將 .wav 上載到 GitHub bus-art 倉庫！`;
 });
 
+// ================= INIT =================
+restoreDraftState();
+rebuildMasterJson();
+renderAll();
 drawWaveform(0, 0);
-updateAudioJsonBox();
 </script>
 </body>
 </html>
