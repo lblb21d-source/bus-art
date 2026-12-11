@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>1210 專屬幸福巴士站牌 · 使用說明書</title>
+<title>1210幸福巴士 · 使用說明書 v1.1.0</title>
 <style>
   :root {
     --ink: #1b2430;
@@ -291,8 +291,8 @@
 
 <div class="book">
   <div class="cover">
-    <div class="route-pill">🚌 1210 <small>HAPPY BIRTHDAY EDITION</small></div>
-    <h1>專屬幸福巴士站牌 · 使用說明書</h1>
+    <div class="route-pill">🚌 1210幸福巴士 <small>v1.1.0 BIRTHDAY EDITION</small></div>
+    <h1>1210幸福巴士 · 使用說明書</h1>
     <p>平時幫你即時睇實屋企樓下巴士、小巴同港鐵仲有幾分鐘到站；休眠時自動變成線條小狗陪你等車嘅暖心祝福牌，仲藏住八音盒音樂同機背 NFC 神秘彩蛋 ♥</p>
   </div>
 
@@ -327,8 +327,8 @@
         <text x="370" y="68" font-size="11" fill="#5a6678">短按一次顯示設定網址／QR Code</text>
 
         <line x1="325" y1="110" x2="365" y2="108" stroke="#15803d" stroke-width="1.5"/>
-        <text x="370" y="106" font-size="12.5" font-weight="700" fill="#15803d">側邊「下」掣：切換巴士分頁</text>
-        <text x="370" y="122" font-size="11" fill="#5a6678">短按一次切換第 1／2／3 頁路線</text>
+        <text x="370" y="106" font-size="12.5" font-weight="700" fill="#15803d">側邊「下」掣：切換分頁 ／ 休眠回覆</text>
+        <text x="370" y="122" font-size="11" fill="#5a6678">睇車時轉頁 · 休眠時短按彈出「💌 俾佢嘅小回覆」</text>
 
         <line x1="304" y1="124" x2="365" y2="162" stroke="#d97706" stroke-width="1.5"/>
         <text x="370" y="160" font-size="12.5" font-weight="700" fill="#b45309">正面按鍵（Home／確認掣）</text>
@@ -357,6 +357,11 @@
         </tr>
         <tr>
           <td><strong>側邊「下」掣</strong></td>
+          <td>休眠時短按</td>
+          <td><strong>彈出「💌 俾佢嘅小回覆」頁面</strong>（可錄 10 秒語音留言或揀快捷回覆直接傳俾佢！）</td>
+        </tr>
+        <tr>
+          <td><strong>側邊「下」掣</strong></td>
           <td>睇班次時短按</td>
           <td>切換下一頁巴士路線（最多可設定 3 頁共 12 個小工具）</td>
         </tr>
@@ -380,6 +385,10 @@
       <li><strong>自動變身祝福擺設</strong>：醒著指定時間（例如 5 分鐘）後會自動進入休眠，定格顯示<strong>線條小狗等 1210 巴士</strong>嘅專屬祝福畫面（並播放柔和八音盒或專屬語音）；靜止畫面幾乎唔耗電！</li>
       <li><strong>播歌想即刻靜音</strong>：聽到一半想停低，隨時<strong>按一下正面按鍵</strong>就會即時靜音停止。</li>
     </ol>
+
+    <div class="callout info">
+      <strong>💌 休眠點樣一鍵覆佢？</strong> 喺休眠祝福畫面按一下<strong>側邊「下」掣（▼）</strong>就會即刻彈出「俾佢嘅小回覆」選單：用側邊「上／下」掣揀選<strong>第 1 項「🎙 錄音留言（最多 10 秒）」</strong>或下方快捷文字，再按一下<strong>正面按鍵（●）</strong>就即刻傳送到佢手機！錄音途中再按一下正面按鍵會即時停止並送出，按側鍵取消；30 秒無按鍵自動返回休眠。
+    </div>
 
     <div class="callout info">
       <strong>🌙 半夜唔會突然響！</strong> 所有背景同步同「每日固定同步時間（例如零點 00:00 換新祝福）」都強制 <strong>100% 全程靜音</strong>，安心擺喺床頭都唔怕被嘈醒。
@@ -470,6 +479,9 @@
         <li><strong>遠端換待機相片或線稿</strong>：去 <strong>「🖼️ 圖片轉墨水屏」</strong> 揀相 → 預覽 → 按 <strong>「✓ 套用到 Gist 總控台」</strong>；或揀經典原版雙層巴士／機身預設線條小狗。</li>
         <li><strong>遠端播音樂盒／播你把聲</strong>：可選 5 首八音盒、自訂簡譜，或喺 <strong>「🎙️ 錄音／音樂轉 WAV」</strong> 即場錄 20 秒內語音 → 下載 <code>.wav</code> → 上載去 <code>bus-art</code> → 套用到總控台！記得設好重播次數（<code>sound_repeat</code>）同按 <strong>「🎲 新編號（<code>sound_id</code>）」</strong> 防重複。</li>
         <li><strong>遠端改機背 NFC 與排程</strong>：填入新 <code>nfc_url</code>（下次同步自動寫入機背 NT3H），亦可遠端設 <code>wake_enabled / wake_start / wake_end</code> 同 <code>daily_sync_enabled: true</code>＋<code>daily_sync_time: "00:00"</code>（零點準時靜音換生日祝福！）。</li>
+        <li><strong>遠端設定「💌 回覆頁」與即時預覽</strong>：打開總控台第 2 分頁 <strong>「💌 回覆頁設定」</strong>，可自由切換休眠右下角提示模式（<code>auto</code>／<code>show</code>／<code>hide</code>）、填寫互動問題（<code>reply_prompt</code>）及選擇顯示 <strong>0～4 個</strong>快捷文字選項，並即時預覽 400×300 墨水屏效果。</li>
+        <li><strong>設定 Telegram Bot 收回覆＆電量日報</strong>：於 Note 4 機身 Web 設定頁（<code>192.168.4.1</code>）填入 <strong>Telegram Bot Token</strong> 與 <strong>Chat ID</strong>（只安全儲存於機身 NVS，絕不寫入公開 Gist）並按「立即測試發送 Telegram」。之後就會自動收到：快捷回覆、10 秒語音留言（直接喺 Telegram 播放）、最新雲端語音已聽回執、每日電量＆使用次數日報、≤20% 低電量提醒同 OTA 升級結果！</li>
+        <li><strong>遠端推送系統更新（<code>ota_target</code>）</strong>：將新版 <code>ota-manifest.json</code> 與 <code>firmware/transitink-zectrix-note4-ota-vX.Y.Z.bin</code> 上載至 <code>bus-art</code>，再於總控台填寫 <code>ota_target</code> 版本號；機身會於充電中或電量 ≥ 40% 時自動安全升級並經 Telegram 回報完成。</li>
         <li><strong>一鍵生效</strong>：按 <strong>「複製完整 blessing.json」</strong> → 去 Gist 編輯頁全選貼上 → 按 <strong>Update secret gist</strong> 即完成！</li>
       </ol>
 
