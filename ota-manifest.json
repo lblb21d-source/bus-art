@@ -4,6 +4,6 @@
   "board": "zectrix_note4",
   "version": "1.1.0",
   "firmware": "firmware/transitink-zectrix-note4-ota-v1.1.0.bin",
-  "size": 4632272,
-  "sha256": "99188bcddf80a3f7676d3a7555b19f5f315db9adff2efe3e7c7608211385a1d7"
+  "size": 4636272,
+  "sha256": "d324d57f3397c9d5bc45084c9c7b4294d2c6437d93ff7549bff500df1991eddb"
 }

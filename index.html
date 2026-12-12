@@ -369,6 +369,16 @@
         </p>
 
         <div class="controls" style="margin-top:0;">
+          <h3>🔘 側邊下鍵休眠回應喚醒總開關</h3>
+          <label class="check" style="margin-bottom:2px;">
+            <input id="replyEnabledChk" type="checkbox" checked />
+            <span>啟用休眠側邊下鍵 ▼ 回應喚醒（<code>reply_enabled</code>）</span>
+          </label>
+          <p id="replyDisabledNotice" class="sub hidden" style="padding:10px 12px;background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;color:#7a4f01;">
+            已停用下鍵回應喚醒：休眠待機畫面按側邊下鍵 ▼ <strong>唔會喚醒</strong>，左下角回覆提示亦會自動隱藏（只保留正面 Home 鍵喚醒睇巴士）。
+          </p>
+
+          <div id="replySettingsWrap" class="controls" style="margin-top:0;">
           <h3>🌙 休眠畫面提示顯示設定</h3>
           <div class="row">
             <label for="replyHintSelect">休眠祝福畫面左下角提示膠囊（reply_hint）</label>
@@ -419,6 +429,7 @@
             <button type="button" class="soft small" onclick="applyReplyPreset('dinner')">🍜 今晚食咩？（4項）</button>
             <button type="button" class="soft small" onclick="applyReplyPreset('binary')">🎬 簡單二選一（2項）</button>
             <button type="button" class="soft small" onclick="applyReplyPreset('voice_only')">🎙 只留錄音（0項）</button>
+          </div>
           </div>
         </div>
       </div>
@@ -741,6 +752,9 @@ const dailySyncMode = document.getElementById('dailySyncMode');
 const dailySyncTimeWrap = document.getElementById('dailySyncTimeWrap');
 const dailySyncTimeInput = document.getElementById('dailySyncTimeInput');
 const otaTargetInput = document.getElementById('otaTargetInput');
+const replyEnabledChk = document.getElementById('replyEnabledChk');
+const replyDisabledNotice = document.getElementById('replyDisabledNotice');
+const replySettingsWrap = document.getElementById('replySettingsWrap');
 const replyHintSelect = document.getElementById('replyHintSelect');
 const replyPromptInput = document.getElementById('replyPromptInput');
 const replyCountSelect = document.getElementById('replyCountSelect');
@@ -795,6 +809,10 @@ function syncMasterVisibility() {
   wakeTimesWrap.classList.toggle('hidden', wm !== 'on');
   wakeDurRow.classList.toggle('hidden', wm === 'keep');
   dailySyncTimeWrap.classList.toggle('hidden', dailySyncMode.value !== 'on');
+
+  const replyOn = replyEnabledChk.checked;
+  replyDisabledNotice.classList.toggle('hidden', replyOn);
+  replySettingsWrap.classList.toggle('hidden', !replyOn);
 
   const optCnt = Math.max(0, Math.min(4, Number(replyCountSelect.value) || 0));
   replyOptRows.forEach((row, idx) => {
@@ -894,21 +912,20 @@ function buildMasterPayload() {
   }
 
   // Sleep Reply Page Settings
-  payload.reply_hint = replyHintSelect.value || 'auto';
-  const rPrompt = (replyPromptInput.value || '').trim();
-  if (rPrompt) {
+  payload.reply_enabled = replyEnabledChk.checked;
+  if (replyEnabledChk.checked) {
+    payload.reply_hint = replyHintSelect.value || 'auto';
+    const rPrompt = (replyPromptInput.value || '').trim();
     payload.reply_prompt = rPrompt;
-  } else {
-    payload.reply_prompt = '';
-  }
-  const optCount = Math.max(0, Math.min(4, Number(replyCountSelect.value) || 0));
-  payload.reply_option_count = optCount;
-  if (optCount > 0) {
-    payload.reply_options = replyOptInputs
-      .slice(0, optCount)
-      .map((inp, idx) => (inp.value || '').trim() || `選項 ${idx + 1}`);
-  } else {
-    payload.reply_options = [];
+    const optCount = Math.max(0, Math.min(4, Number(replyCountSelect.value) || 0));
+    payload.reply_option_count = optCount;
+    if (optCount > 0) {
+      payload.reply_options = replyOptInputs
+        .slice(0, optCount)
+        .map((inp, idx) => (inp.value || '').trim() || `選項 ${idx + 1}`);
+    } else {
+      payload.reply_options = [];
+    }
   }
 
   return payload;
@@ -940,6 +957,7 @@ function saveDraftState() {
       dailySyncMode: dailySyncMode.value,
       dailySyncTime: dailySyncTimeInput.value,
       otaTarget: otaTargetInput.value,
+      replyEnabled: replyEnabledChk.checked,
       replyHint: replyHintSelect.value,
       replyPrompt: replyPromptInput.value,
       replyCount: replyCountSelect.value,
@@ -976,6 +994,7 @@ function restoreDraftState() {
     if (s.dailySyncMode) dailySyncMode.value = s.dailySyncMode;
     if (s.dailySyncTime) dailySyncTimeInput.value = s.dailySyncTime;
     if (s.otaTarget !== undefined) otaTargetInput.value = s.otaTarget;
+    if (typeof s.replyEnabled === 'boolean') replyEnabledChk.checked = s.replyEnabled;
     if (s.replyHint) replyHintSelect.value = s.replyHint;
     if (s.replyPrompt !== undefined) replyPromptInput.value = s.replyPrompt;
     if (s.replyCount !== undefined) replyCountSelect.value = String(s.replyCount);
@@ -1034,7 +1053,9 @@ function rebuildMasterJson() {
   }
 
   const hintMap = { auto: '智能提示', show: '一直顯示', hide: '完全隱藏' };
-  const replyDesc = `錄音＋${payload.reply_option_count} 個選項（提示：${hintMap[payload.reply_hint] || '智能'}）`;
+  const replyDesc = payload.reply_enabled
+    ? `錄音＋${payload.reply_option_count} 個選項（提示：${hintMap[payload.reply_hint] || '智能'}）`
+    : '已停用（下鍵不喚醒）';
   const otaDesc = payload.ota_target ? `推送 v${payload.ota_target}` : '不推送';
   const textDesc = payload.use_local_blessing
     ? '使用機身本地保底祝福語'
@@ -1129,12 +1150,14 @@ function renderReplyPreview() {
     let hintLabel = '';
     let hintHighlight = false;
     const hasPrompt = promptText.length > 0;
-    if (hintMode === 'show') {
-      hintHighlight = hasPrompt;
-      hintLabel = hasPrompt ? '▼ 覆我 ♥' : '▼ 回覆';
-    } else if (hintMode !== 'hide' && hasPrompt) {
-      hintHighlight = true;
-      hintLabel = '▼ 覆我 ♥';
+    if (replyEnabledChk.checked) {
+      if (hintMode === 'show') {
+        hintHighlight = hasPrompt;
+        hintLabel = hasPrompt ? '▼ 覆我 ♥' : '▼ 回覆';
+      } else if (hintMode !== 'hide' && hasPrompt) {
+        hintHighlight = true;
+        hintLabel = '▼ 覆我 ♥';
+      }
     }
     ctx.textAlign = 'left';
     if (hintLabel) {
@@ -1161,6 +1184,27 @@ function renderReplyPreview() {
     ctx.textAlign = 'left';
     ctx.font = '13px "PingFang HK", "Microsoft JhengHei", sans-serif';
     ctx.fillText('香港天文台  24°C  多雲', 16, 290);
+    return;
+  }
+
+  if (!replyEnabledChk.checked) {
+    // Show disabled overlay on menu preview
+    ctx.fillStyle = '#111111';
+    ctx.fillRect(0, 0, W, 32);
+    ctx.fillStyle = '#f6f6f4';
+    ctx.font = 'bold 15px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('下鍵回應喚醒已停用', 14, 22);
+    ctx.fillStyle = '#111111';
+    drawRoundRectPath(ctx, 28, 86, W - 56, 130, 10);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('休眠時側邊下鍵 ▼ 不會喚醒', W / 2, 138);
+    ctx.font = '13.5px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText('待機畫面左下角提示亦會自動隱藏', W / 2, 168);
+    ctx.fillText('只保留正面 Home 鍵喚醒睇巴士', W / 2, 192);
+    ctx.textAlign = 'left';
+    replySimInfo.textContent = '已停用下鍵回應喚醒（reply_enabled: false）';
     return;
   }
 
@@ -1218,6 +1262,7 @@ function renderReplyPreview() {
 }
 
 function applyReplyPreset(kind) {
+  replyEnabledChk.checked = true;
   if (kind === 'daily') {
     replyHintSelect.value = 'show';
     replyPromptInput.value = '';
@@ -1272,7 +1317,7 @@ copyMasterFromReplyBtn.addEventListener('click', () => {
   volOverride, gistVolRange, gistRepeatSelect, gistSoundIdInput,
   gistNfcUrlInput, wakeMode, wakeStartInput, wakeEndInput, wakeDurInput,
   dailySyncMode, dailySyncTimeInput, otaTargetInput,
-  replyHintSelect, replyPromptInput, replyCountSelect, ...replyOptInputs
+  replyEnabledChk, replyHintSelect, replyPromptInput, replyCountSelect, ...replyOptInputs
 ].forEach(el => {
   el.addEventListener('input', () => { rebuildMasterJson(); renderAll(); });
   el.addEventListener('change', () => { rebuildMasterJson(); renderAll(); });
@@ -1377,6 +1422,8 @@ fetchLiveGistBtn.addEventListener('click', async () => {
     const syncTimeStr = obj.daily_sync_time || obj.sync_time;
     if (typeof syncTimeStr === 'string') dailySyncTimeInput.value = syncTimeStr;
     otaTargetInput.value = obj.ota_target || obj.ota_version || '';
+    const rEnabledFlag = obj.reply_enabled ?? obj.reply_wake_enabled;
+    replyEnabledChk.checked = (rEnabledFlag === undefined) ? true : (rEnabledFlag === true || rEnabledFlag === 1 || String(rEnabledFlag).toLowerCase() === 'true');
     const rHint = String(obj.reply_hint || obj.reply_hint_mode || 'auto').toLowerCase();
     replyHintSelect.value = ['hide', 'auto', 'show'].includes(rHint) ? rHint : 'auto';
     replyPromptInput.value = obj.reply_prompt || obj.reply_question || '';
@@ -1426,6 +1473,7 @@ resetGistBtn.addEventListener('click', () => {
   dailySyncMode.value = 'keep';
   dailySyncTimeInput.value = '00:00';
   otaTargetInput.value = '';
+  replyEnabledChk.checked = true;
   replyHintSelect.value = 'auto';
   replyPromptInput.value = '';
   replyCountSelect.value = '4';
