@@ -1,9 +1,9 @@
 {
-    "version":  "1.1.0",
-    "board":  "zectrix_note4",
-    "schema_version":  1,
-    "sha256":  "43484e8228d3d16516af130f10f2d6ed15fff17ffa543cd0d5ea1d835b46329f",
-    "product":  "transitink-os",
-    "firmware":  "firmware/transitink-zectrix-note4-ota-v1.1.0.bin",
-    "size":  4637376
+  "schema_version": 1,
+  "product": "transitink-os",
+  "board": "zectrix_note4",
+  "version": "1.1.1",
+  "firmware": "firmware/transitink-zectrix-note4-ota-v1.1.1.bin",
+  "size": 4639104,
+  "sha256": "861e200a596524db0e31d5093b5138bafa5501dc31a5b3151fc0847586a29c1f"
 }

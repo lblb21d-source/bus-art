@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="1210幸福巴士總控台" />
-<title>1210幸福巴士 遠端總控台 v1.1.0（Gist 設定＋回覆頁＋換圖＋錄音）</title>
+<title>1210幸福巴士 遠端總控台 v1.1.1（Gist 設定＋回覆頁＋換圖＋錄音）</title>
 <style>
   :root {
     --bg: #f4f6f9; --card: #ffffff; --text: #142033; --muted: #5a697e;
@@ -116,12 +116,31 @@
   .hidden { display: none !important; }
   .sticky-col { position: sticky; top: 12px; }
   @media (max-width: 860px) { .sticky-col { position: static; } }
+  .kaomoji-drawer {
+    margin-top: 10px; border: 1px solid var(--border); border-radius: 10px;
+    background: #fafbfd; padding: 8px 12px;
+  }
+  .kaomoji-drawer summary {
+    cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--accent);
+    list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .kaomoji-drawer summary::-webkit-details-marker { display: none; }
+  .kaomoji-group-label { font-size: 12px; color: var(--muted); font-weight: 600; margin: 9px 0 5px; }
+  .kaomoji-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .kaomoji-chip {
+    padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: #fff; color: var(--text); font-size: 13.5px; font-weight: 500;
+    cursor: pointer; transition: all .12s ease; line-height: 1.3;
+  }
+  .kaomoji-chip:hover, .kaomoji-chip:active { background: #eef4ff; border-color: var(--accent); color: var(--accent); }
+  .kaomoji-chip.featured { background: #f5f8ff; border-color: #bfd4ff; }
+  .kaomoji-toast { font-size: 12.5px; font-weight: 700; color: var(--ok); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
-    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.0</span></h1>
+    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.1</span></h1>
     <p class="sub">一站式修改所有 GitHub Gist 遠端設定（祝福語、休眠回覆頁＋即時預覽、待機圖畫、音樂／錄音 WAV、NFC 連結、每日喚醒與遠端 OTA 更新），100% 本地處理！</p>
     <div id="iosFileWarn" class="warn-banner">
       <strong>iPhone / 本地檔案提示：</strong>如果你係喺 iOS「檔案」App 預覽開呢個 HTML，蘋果會停用相簿、咪高峰同網絡載入；請用 <strong>GitHub Pages（https://）</strong>網址喺 Safari 開啟。
@@ -132,6 +151,16 @@
       <button id="tabArtBtn" class="tab-btn" type="button" role="tab" aria-selected="false">🖼️ 圖片轉墨水屏</button>
       <button id="tabAudioBtn" class="tab-btn" type="button" role="tab" aria-selected="false">🎙️ 錄音／音樂轉 WAV</button>
     </div>
+    <details class="kaomoji-drawer">
+      <summary>
+        <span>😊 墨水屏顏文字快捷複製列表（點一下即複製）</span>
+        <span id="kaomojiToast" class="kaomoji-toast"></span>
+      </summary>
+      <div class="kaomoji-group-label">✨ 精選可愛顏文字（v1.1.1 Note 4 墨水屏高清點陣支援）</div>
+      <div id="kaomojiFeaturedGrid" class="kaomoji-grid"></div>
+      <div class="kaomoji-group-label">💬 常用顏文字與符號（原裝字庫 100% 支援）</div>
+      <div id="kaomojiBasicGrid" class="kaomoji-grid"></div>
+    </details>
   </div>
 
   <!-- ================= TAB 1: MASTER GIST CONTROL PANEL ================= -->
@@ -362,33 +391,23 @@
       <div class="card">
         <div class="rec-head" style="margin-bottom:10px;">
           <h2 style="margin:0;">1. 休眠彈出「💌 回覆頁」設定</h2>
-          <span class="pill">按側邊下鍵 ▼ 彈出</span>
+          <span class="pill">按側邊上鍵 ▲ 彈出</span>
         </div>
         <p class="sub" style="margin-bottom:10px;">
           第 1 項固定為 <strong>🎙 錄音留言（最多 10 秒）</strong>，下面可自由選擇顯示 <strong>0～4 個</strong>快捷文字回覆，並喺右邊即時預覽 400×300 墨水屏真實效果！
         </p>
 
         <div class="controls" style="margin-top:0;">
-          <h3>🔘 側邊下鍵休眠回應喚醒總開關</h3>
+          <h3>🔘 側邊上鍵休眠回應喚醒總開關</h3>
           <label class="check" style="margin-bottom:2px;">
             <input id="replyEnabledChk" type="checkbox" checked />
-            <span>啟用休眠側邊下鍵 ▼ 回應喚醒（<code>reply_enabled</code>）</span>
+            <span>啟用休眠側邊上鍵 ▲ 回應喚醒＋最右下角「覆我 ▲」提示（<code>reply_enabled</code>）</span>
           </label>
           <p id="replyDisabledNotice" class="sub hidden" style="padding:10px 12px;background:#fff7e6;border:1px solid #f0c36d;border-radius:10px;color:#7a4f01;">
-            已停用下鍵回應喚醒：休眠待機畫面按側邊下鍵 ▼ <strong>唔會喚醒</strong>，左下角回覆提示亦會自動隱藏（只保留正面 Home 鍵喚醒睇巴士）。
+            已停用上鍵回應喚醒：休眠待機畫面按側邊上鍵 ▲ <strong>唔會喚醒</strong>，螢幕最右下角「覆我 ▲」提示亦會自動隱藏（只保留正面 Home 鍵喚醒睇巴士）。
           </p>
 
           <div id="replySettingsWrap" class="controls" style="margin-top:0;">
-          <h3>🌙 休眠畫面提示顯示設定</h3>
-          <div class="row">
-            <label for="replyHintSelect">休眠祝福畫面左下角提示膠囊（reply_hint）</label>
-            <select id="replyHintSelect">
-              <option value="auto" selected>智能提示（auto）：平時隱藏，有填互動問題先顯示黑底「▼ 覆我 ♥」</option>
-              <option value="show">一直顯示（show）：平時顯示「▼ 回覆」，有問題時反白「▼ 覆我 ♥」</option>
-              <option value="hide">完全隱藏（hide）：待機畫面零額外文字（按側鍵 ▼ 照常彈出）</option>
-            </select>
-          </div>
-
           <h3>💬 互動問題與快捷文字選項</h3>
           <div class="row">
             <label for="replyPromptInput">頂部互動問題／提示語（reply_prompt，留空用預設溫馨提示）</label>
@@ -408,27 +427,27 @@
 
           <div id="replyOptRow1" class="row">
             <label for="replyOpt1">文字選項 1</label>
-            <input id="replyOpt1" type="text" maxlength="48" value="收到啦，好鍾意！ ♥" />
+            <input id="replyOpt1" type="text" maxlength="48" placeholder="請輸入文字選項 1" value="收到啦，好鍾意！ ♥" />
           </div>
           <div id="replyOptRow2" class="row">
             <label for="replyOpt2">文字選項 2</label>
-            <input id="replyOpt2" type="text" maxlength="48" value="掛住你呀 ♥" />
+            <input id="replyOpt2" type="text" maxlength="48" placeholder="請輸入文字選項 2" value="掛住你呀 ♥" />
           </div>
           <div id="replyOptRow3" class="row">
             <label for="replyOpt3">文字選項 3</label>
-            <input id="replyOpt3" type="text" maxlength="48" value="出緊門口／返緊屋企" />
+            <input id="replyOpt3" type="text" maxlength="48" placeholder="請輸入文字選項 3" value="出緊門口／返緊屋企" />
           </div>
           <div id="replyOptRow4" class="row">
             <label for="replyOpt4">文字選項 4</label>
-            <input id="replyOpt4" type="text" maxlength="48" value="收到，去叉電先" />
+            <input id="replyOpt4" type="text" maxlength="48" placeholder="請輸入文字選項 4" value="收到，去叉電先" />
           </div>
 
           <h3>✨ 一鍵套用常用互動範本</h3>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="soft small" onclick="applyReplyPreset('daily')">💝 日常暖心（4項）</button>
-            <button type="button" class="soft small" onclick="applyReplyPreset('dinner')">🍜 今晚食咩？（4項）</button>
-            <button type="button" class="soft small" onclick="applyReplyPreset('binary')">🎬 簡單二選一（2項）</button>
-            <button type="button" class="soft small" onclick="applyReplyPreset('voice_only')">🎙 只留錄音（0項）</button>
+            <button type="button" class="soft small" onclick="applyReplyPreset('two_blank')">✌️ 2個文字選項</button>
+            <button type="button" class="soft small" onclick="applyReplyPreset('four_blank')">📋 4個文字選項</button>
+            <button type="button" class="soft small" onclick="applyReplyPreset('health')">🩺 身體狀況</button>
+            <button type="button" class="soft small" onclick="applyReplyPreset('voice_only')">🎙 只留錄音</button>
           </div>
           </div>
         </div>
@@ -781,7 +800,6 @@ const otaTargetInput = document.getElementById('otaTargetInput');
 const replyEnabledChk = document.getElementById('replyEnabledChk');
 const replyDisabledNotice = document.getElementById('replyDisabledNotice');
 const replySettingsWrap = document.getElementById('replySettingsWrap');
-const replyHintSelect = document.getElementById('replyHintSelect');
 const replyPromptInput = document.getElementById('replyPromptInput');
 const replyCountSelect = document.getElementById('replyCountSelect');
 const replyOptRows = [
@@ -940,7 +958,6 @@ function buildMasterPayload() {
   // Sleep Reply Page Settings
   payload.reply_enabled = replyEnabledChk.checked;
   if (replyEnabledChk.checked) {
-    payload.reply_hint = replyHintSelect.value || 'auto';
     const rPrompt = (replyPromptInput.value || '').trim();
     payload.reply_prompt = rPrompt;
     const optCount = Math.max(0, Math.min(4, Number(replyCountSelect.value) || 0));
@@ -984,7 +1001,6 @@ function saveDraftState() {
       dailySyncTime: dailySyncTimeInput.value,
       otaTarget: otaTargetInput.value,
       replyEnabled: replyEnabledChk.checked,
-      replyHint: replyHintSelect.value,
       replyPrompt: replyPromptInput.value,
       replyCount: replyCountSelect.value,
       replyOpts: replyOptInputs.map(i => i.value)
@@ -1021,7 +1037,6 @@ function restoreDraftState() {
     if (s.dailySyncTime) dailySyncTimeInput.value = s.dailySyncTime;
     if (s.otaTarget !== undefined) otaTargetInput.value = s.otaTarget;
     if (typeof s.replyEnabled === 'boolean') replyEnabledChk.checked = s.replyEnabled;
-    if (s.replyHint) replyHintSelect.value = s.replyHint;
     if (s.replyPrompt !== undefined) replyPromptInput.value = s.replyPrompt;
     if (s.replyCount !== undefined) replyCountSelect.value = String(s.replyCount);
     if (Array.isArray(s.replyOpts)) {
@@ -1086,10 +1101,9 @@ function rebuildMasterJson() {
     syncDesc = '關閉每日固定同步';
   }
 
-  const hintMap = { auto: '智能提示', show: '一直顯示', hide: '完全隱藏' };
   const replyDesc = payload.reply_enabled
-    ? `錄音＋${payload.reply_option_count} 個選項（提示：${hintMap[payload.reply_hint] || '智能'}）`
-    : '已停用（下鍵不喚醒）';
+    ? `錄音＋${payload.reply_option_count} 個選項（上鍵 ▲ 喚醒＋右下角「覆我 ▲」）`
+    : '已停用（上鍵不喚醒）';
   const otaDesc = payload.ota_target ? `推送 v${payload.ota_target}` : '不推送';
   const textDesc = payload.use_local_blessing
     ? '使用機身本地保底祝福語'
@@ -1141,14 +1155,13 @@ function renderReplyPreview() {
   const totalItems = optCount + 2;
   if (replyPreviewSelected >= totalItems) replyPreviewSelected = 0;
   const promptText = (replyPromptInput.value || '').trim();
-  const hintMode = replyHintSelect.value || 'auto';
 
   replyPreviewModeMenuBtn.className = replyPreviewMode === 'menu' ? 'soft small' : 'small';
   replyPreviewModeHintBtn.className = replyPreviewMode === 'hint' ? 'soft small' : 'small';
   replySimControls.classList.toggle('hidden', replyPreviewMode !== 'menu');
 
   if (replyPreviewMode === 'hint') {
-    // Sleep card bottom-left hint preview
+    // Sleep card bottom-right reply pill preview
     ctx.font = 'bold 14px "PingFang HK", "Microsoft JhengHei", sans-serif';
     ctx.fillText('12:10  星期六', 14, 21);
     ctx.fillText('78%', 354, 21);
@@ -1180,44 +1193,19 @@ function renderReplyPreview() {
     ctx.textAlign = 'center';
     msgLines.forEach((ln, i) => ctx.fillText(ln.slice(0, 22), cardX + cardW / 2, cardY + 30 + i * 21));
 
-    // Hint pill (matches firmware EInkDisplay.cpp exact rule)
-    let hintLabel = '';
-    let hintHighlight = false;
-    const hasPrompt = promptText.length > 0;
-    if (replyEnabledChk.checked) {
-      if (hintMode === 'show') {
-        hintHighlight = hasPrompt;
-        hintLabel = hasPrompt ? '▼ 覆我 ♥' : '▼ 回覆';
-      } else if (hintMode !== 'hide' && hasPrompt) {
-        hintHighlight = true;
-        hintLabel = '▼ 覆我 ♥';
-      }
-    }
-    ctx.textAlign = 'left';
-    if (hintLabel) {
-      ctx.font = 'bold 13px "PingFang HK", "Microsoft JhengHei", sans-serif';
-      const pillW = Math.min(120, Math.ceil(ctx.measureText(hintLabel).width) + 14);
-      const pillX = cardX + 10, pillY = cardY + cardH - 25, pillH = 20;
-      if (hintHighlight) {
-        ctx.fillStyle = '#111111';
-        drawRoundRectPath(ctx, pillX, pillY, pillW, pillH, 5);
-        ctx.fill();
-        ctx.fillStyle = '#f6f6f4';
-        ctx.fillText(hintLabel, pillX + 7, pillY + 14.5);
-        ctx.fillStyle = '#111111';
-      } else {
-        drawRoundRectPath(ctx, pillX, pillY, pillW, pillH, 5);
-        ctx.stroke();
-        ctx.fillText(hintLabel, pillX + 7, pillY + 14.5);
-      }
-    }
     ctx.textAlign = 'right';
     ctx.font = '13px "PingFang HK", "Microsoft JhengHei", sans-serif';
     const sigTxt = useLocalBlessingChk.checked ? '專屬幸福巴士 · Just For You' : (sigInput.value || '');
     ctx.fillText(sigTxt.slice(0, 22), cardX + cardW - 14, cardY + cardH - 10);
+
+    // Bottom weather footer + bottom-right solid black "覆我 ▲" pill
     ctx.textAlign = 'left';
+    ctx.fillStyle = '#111111';
     ctx.font = '13px "PingFang HK", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('香港天文台  24°C  多雲', 16, 290);
+    ctx.fillText('香港天文台  24°C  多雲', 12, 291);
+    if (replyEnabledChk.checked) {
+      drawBottomRightReplyPill(ctx);
+    }
     return;
   }
 
@@ -1227,18 +1215,18 @@ function renderReplyPreview() {
     ctx.fillRect(0, 0, W, 32);
     ctx.fillStyle = '#f6f6f4';
     ctx.font = 'bold 15px "PingFang HK", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('下鍵回應喚醒已停用', 14, 22);
+    ctx.fillText('上鍵回應喚醒已停用', 14, 22);
     ctx.fillStyle = '#111111';
     drawRoundRectPath(ctx, 28, 86, W - 56, 130, 10);
     ctx.stroke();
     ctx.textAlign = 'center';
     ctx.font = 'bold 16px "PingFang HK", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('休眠時側邊下鍵 ▼ 不會喚醒', W / 2, 138);
+    ctx.fillText('休眠時側邊上鍵 ▲ 不會喚醒', W / 2, 138);
     ctx.font = '13.5px "PingFang HK", "Microsoft JhengHei", sans-serif';
-    ctx.fillText('待機畫面左下角提示亦會自動隱藏', W / 2, 168);
+    ctx.fillText('待機畫面右下角「覆我 ▲」亦會自動隱藏', W / 2, 168);
     ctx.fillText('只保留正面 Home 鍵喚醒睇巴士', W / 2, 192);
     ctx.textAlign = 'left';
-    replySimInfo.textContent = '已停用下鍵回應喚醒（reply_enabled: false）';
+    replySimInfo.textContent = '已停用上鍵回應喚醒（reply_enabled: false）';
     return;
   }
 
@@ -1295,37 +1283,60 @@ function renderReplyPreview() {
   replySimInfo.textContent = `目前反白：第 ${replyPreviewSelected + 1}/${labels.length} 項（${labels[replyPreviewSelected].slice(0, 14)}）`;
 }
 
+function drawBottomRightReplyPill(targetCtx) {
+  targetCtx.save();
+  targetCtx.font = 'bold 13px "PingFang HK", "Microsoft JhengHei", sans-serif';
+  const textW = Math.ceil(targetCtx.measureText('覆我').width);
+  const triW = 9;
+  const pillH = 21;
+  const pillW = 7 + textW + 4 + triW + 6;
+  const pillX = 400 - 8 - pillW;
+  const pillY = 274;
+  drawRoundRectPath(targetCtx, pillX, pillY, pillW, pillH, 5);
+  targetCtx.fillStyle = '#161616';
+  targetCtx.fill();
+  targetCtx.fillStyle = '#f6f6f4';
+  targetCtx.textAlign = 'left';
+  targetCtx.fillText('覆我', pillX + 7, pillY + 15.5);
+  const triCx = pillX + 7 + textW + 4 + (triW / 2);
+  const triTop = pillY + 7;
+  targetCtx.beginPath();
+  targetCtx.moveTo(triCx, triTop);
+  targetCtx.lineTo(triCx - 4, triTop + 6);
+  targetCtx.lineTo(triCx + 4, triTop + 6);
+  targetCtx.closePath();
+  targetCtx.fill();
+  targetCtx.restore();
+}
+
 function applyReplyPreset(kind) {
   replyEnabledChk.checked = true;
-  if (kind === 'daily') {
-    replyHintSelect.value = 'show';
+  if (kind === 'two_blank') {
+    replyPromptInput.value = '';
+    replyCountSelect.value = '2';
+    replyOptInputs[0].value = '';
+    replyOptInputs[1].value = '';
+  } else if (kind === 'four_blank') {
     replyPromptInput.value = '';
     replyCountSelect.value = '4';
-    replyOptInputs[0].value = '收到啦，好鍾意！ ♥';
-    replyOptInputs[1].value = '掛住你呀 ♥';
-    replyOptInputs[2].value = '出緊門口／返緊屋企';
-    replyOptInputs[3].value = '收到，去叉電先';
-  } else if (kind === 'dinner') {
-    replyHintSelect.value = 'auto';
-    replyPromptInput.value = '今晚想食咩呀？ ♥';
+    replyOptInputs[0].value = '';
+    replyOptInputs[1].value = '';
+    replyOptInputs[2].value = '';
+    replyOptInputs[3].value = '';
+  } else if (kind === 'health') {
+    replyPromptInput.value = '今日有冇唔c伏？';
     replyCountSelect.value = '4';
-    replyOptInputs[0].value = '拉麵／日本菜';
-    replyOptInputs[1].value = '打邊爐／燒肉';
-    replyOptInputs[2].value = '茶記／輕鬆食';
-    replyOptInputs[3].value = '你決定啦！';
-  } else if (kind === 'binary') {
-    replyHintSelect.value = 'auto';
-    replyPromptInput.value = '放工要唔要我嚟接你？ ♥';
-    replyCountSelect.value = '2';
-    replyOptInputs[0].value = '好呀，等你！ ♥';
-    replyOptInputs[1].value = '今日唔使啦，返屋企見';
+    replyOptInputs[0].value = '精神好好，元氣滿滿！ ♥';
+    replyOptInputs[1].value = '小攰，想瞓覺';
+    replyOptInputs[2].value = '少少唔舒服，要攬攬 (T_T)';
+    replyOptInputs[3].value = '好唔舒服 (>_<)';
   } else if (kind === 'voice_only') {
-    replyHintSelect.value = 'show';
     replyPromptInput.value = '有咩想同我講？直接錄音覆我 ♥';
     replyCountSelect.value = '0';
   }
   replyPreviewSelected = 0;
   rebuildMasterJson();
+  renderAll();
 }
 
 replyPreviewModeMenuBtn.addEventListener('click', () => { replyPreviewMode = 'menu'; renderReplyPreview(); });
@@ -1351,7 +1362,7 @@ copyMasterFromReplyBtn.addEventListener('click', () => {
   volOverride, gistVolRange, gistRepeatSelect, gistSoundIdInput,
   gistNfcUrlInput, wakeMode, wakeStartInput, wakeEndInput, wakeDurInput,
   dailySyncMode, dailySyncTimeInput, otaTargetInput,
-  replyEnabledChk, replyHintSelect, replyPromptInput, replyCountSelect, ...replyOptInputs
+  replyEnabledChk, replyPromptInput, replyCountSelect, ...replyOptInputs
 ].forEach(el => {
   el.addEventListener('input', () => { rebuildMasterJson(); renderAll(); });
   el.addEventListener('change', () => { rebuildMasterJson(); renderAll(); });
@@ -1458,8 +1469,6 @@ fetchLiveGistBtn.addEventListener('click', async () => {
     otaTargetInput.value = obj.ota_target || obj.ota_version || '';
     const rEnabledFlag = obj.reply_enabled ?? obj.reply_wake_enabled;
     replyEnabledChk.checked = (rEnabledFlag === undefined) ? true : (rEnabledFlag === true || rEnabledFlag === 1 || String(rEnabledFlag).toLowerCase() === 'true');
-    const rHint = String(obj.reply_hint || obj.reply_hint_mode || 'auto').toLowerCase();
-    replyHintSelect.value = ['hide', 'auto', 'show'].includes(rHint) ? rHint : 'auto';
     replyPromptInput.value = obj.reply_prompt || obj.reply_question || '';
     if (Array.isArray(obj.reply_options)) {
       obj.reply_options.slice(0, 4).forEach((val, idx) => {
@@ -1508,7 +1517,6 @@ resetGistBtn.addEventListener('click', () => {
   dailySyncTimeInput.value = '00:00';
   otaTargetInput.value = '';
   replyEnabledChk.checked = true;
-  replyHintSelect.value = 'auto';
   replyPromptInput.value = '';
   replyCountSelect.value = '4';
   replyOptInputs[0].value = '收到啦，好鍾意！ ♥';
@@ -1793,30 +1801,6 @@ function drawRoundedRect(x, y, w, h, r, fill, stroke) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 
-function getPreviewHintPill() {
-  if (!replyEnabledChk.checked) return { label: '', highlight: false };
-  const hasPrompt = (replyPromptInput.value || '').trim().length > 0;
-  const hintMode = replyHintSelect.value || 'auto';
-  if (hintMode === 'show') {
-    return { label: hasPrompt ? '▼ 覆我 ♥' : '▼ 回覆', highlight: hasPrompt };
-  }
-  if (hintMode !== 'hide' && hasPrompt) {
-    return { label: '▼ 覆我 ♥', highlight: true };
-  }
-  return { label: '', highlight: false };
-}
-
-function drawPreviewHintPill(pillX, pillY, pill, maxW) {
-  if (!pill.label) return 0;
-  ctx.font = 'bold 12.5px "PingFang HK", "Microsoft JhengHei", sans-serif';
-  const pillW = Math.min(maxW || 120, Math.ceil(ctx.measureText(pill.label).width) + 14);
-  drawRoundedRect(pillX, pillY, pillW, 20, 5, pill.highlight ? '#161616' : '#f6f6f4', '#161616');
-  ctx.fillStyle = pill.highlight ? '#f6f6f4' : '#161616';
-  ctx.textAlign = 'left';
-  ctx.fillText(pill.label, pillX + 7, pillY + 14.5);
-  return pillW;
-}
-
 function renderAll() {
   syncLargeCaptionFromMsg();
   const box = getArtBox();
@@ -1871,31 +1855,20 @@ function renderAll() {
     ctx.textAlign = 'left';
   }
 
-  const hintPill = getPreviewHintPill();
-
   if (box.mode === 'poster') {
-    // Full-page photo: no text box, only optional reply hint pill at bottom-left
-    if (hintPill.label) {
-      drawPreviewHintPill(16, 243, hintPill, 120);
-    }
+    // Full-page photo: completely unobstructed, reply pill lives in bottom-right footer
   } else if (box.mode === 'large') {
     // Large photo + single-line framed text bar (y = 231..263)
     const barX = 16, barY = 231, barW = 366, barH = 32;
     drawRoundedRect(barX + 2, barY + 2, barW, barH, 7, '#161616', null);
     drawRoundedRect(barX, barY, barW, barH, 7, '#f6f6f4', '#161616');
-    let textLeft = barX + 10;
-    if (hintPill.label) {
-      const pw = drawPreviewHintPill(barX + 7, barY + 6, hintPill, 110);
-      textLeft = barX + 7 + pw + 8;
-    }
     const rawMsg = useLocalBlessingChk.checked
       ? '祝你生日快樂！'
       : (msgInput.value || '').split('\n')[0].trim() || (titleInput.value || '').trim();
     ctx.fillStyle = '#161616';
     ctx.font = '15px "PingFang HK", "Microsoft JhengHei", sans-serif';
     ctx.textAlign = 'center';
-    const availW = Math.max(80, (barX + barW - 10) - textLeft);
-    ctx.fillText(rawMsg.slice(0, 24), textLeft + availW / 2, barY + 21.5);
+    ctx.fillText(rawMsg.slice(0, 26), barX + barW / 2, barY + 21.5);
     ctx.textAlign = 'left';
   } else {
     if (box.mode === 'left') {
@@ -1921,9 +1894,6 @@ function renderAll() {
     ctx.font = '15px "PingFang HK", "Microsoft JhengHei", sans-serif'; ctx.textAlign = 'center';
     const startY = 185 + (3 - lines.length) * 10;
     lines.forEach((ln, i) => ctx.fillText(ln, 199, startY + i * 21));
-    if (hintPill.label) {
-      drawPreviewHintPill(26, 238, hintPill, 120);
-    }
     ctx.textAlign = 'right'; ctx.font = '14px "PingFang HK", "Microsoft JhengHei", sans-serif';
     ctx.fillText(sigInput.value || '', 368, 253);
     ctx.textAlign = 'left';
@@ -1933,6 +1903,9 @@ function renderAll() {
   ctx.textAlign = 'left';
   ctx.font = '15px "PingFang HK", "Microsoft JhengHei", sans-serif';
   ctx.fillText('香港天文台 21°C · 72% · 晴', 12, 291);
+  if (replyEnabledChk.checked) {
+    drawBottomRightReplyPill(ctx);
+  }
 }
 
 copyArtBtn.addEventListener('click', () => copyToClipboard(latestArtCode, outputBox, artStatus, '圖畫代碼（art.txt）'));
@@ -2266,7 +2239,68 @@ applyAudioToGistBtn.addEventListener('click', () => {
   masterStatus.textContent = `✓ 已自動填入 audio_url（${fname}）及重播 ${gistRepeatSelect.value} 次，記得先將 .wav 上載到 GitHub bus-art 倉庫！`;
 });
 
+// ================= KAOMOJI QUICK-COPY DRAWER =================
+const KAOMOJI_FEATURED = [
+  'ʕ•ᴥ•ʔ',
+  '´͈ ᵕ `͈',
+  '(•ૢ⚈͒⌄⚈͒•ૢ)',
+  '₍₍ (̨̡ ‾᷄ᗣ‾᷅ )̧̢ ₎₎',
+  '(⑉꒦ິ^꒦ິ⑉)',
+  'ᕙ(•̤᷆ ॒ ູ•̤᷇)ᕘ₊˚'
+];
+const KAOMOJI_BASIC = [
+  '♥', '♡', '(*^_^*)', '(^_^)/', '\\(^o^)/', '(^o^)v', '(^3^)♥', '(*^o^*)♪',
+  '(=^.^=)', '(^_-)☆', '(*>_<*)', '(^∀^)', '(/^-^)/',
+  '(T_T)', '(>_<)', '(;_;)', '(ToT)', '(-_-)zzZ', '★', '♪'
+];
+const kaomojiFeaturedGrid = document.getElementById('kaomojiFeaturedGrid');
+const kaomojiBasicGrid = document.getElementById('kaomojiBasicGrid');
+const kaomojiToast = document.getElementById('kaomojiToast');
+let kaomojiToastTimer = null;
+
+async function copyKaomojiText(str) {
+  let ok = false;
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(str);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    const tmp = document.createElement('textarea');
+    tmp.value = str;
+    tmp.setAttribute('readonly', '');
+    tmp.style.position = 'fixed';
+    tmp.style.opacity = '0';
+    document.body.appendChild(tmp);
+    tmp.select();
+    try { ok = document.execCommand('copy'); } catch {}
+    document.body.removeChild(tmp);
+  }
+  kaomojiToast.textContent = ok ? `✓ 已複製：${str}` : `請手動複製：${str}`;
+  clearTimeout(kaomojiToastTimer);
+  kaomojiToastTimer = setTimeout(() => { kaomojiToast.textContent = ''; }, 2400);
+}
+
+function initKaomojiDrawer() {
+  const addChips = (list, container, featured) => {
+    container.innerHTML = '';
+    list.forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = featured ? 'kaomoji-chip featured' : 'kaomoji-chip';
+      btn.textContent = item;
+      btn.title = '點一下複製到剪貼簿';
+      btn.addEventListener('click', () => copyKaomojiText(item));
+      container.appendChild(btn);
+    });
+  };
+  addChips(KAOMOJI_FEATURED, kaomojiFeaturedGrid, true);
+  addChips(KAOMOJI_BASIC, kaomojiBasicGrid, false);
+}
+
 // ================= INIT =================
+initKaomojiDrawer();
 restoreDraftState();
 rebuildMasterJson();
 renderAll();
