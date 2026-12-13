@@ -45,11 +45,6 @@
     position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
     cursor: pointer; z-index: 2; font-size: 100px;
   }
-  .fallback-picker {
-    margin-top: 10px; padding: 10px; border: 1px solid var(--border);
-    border-radius: 10px; background: #fafbfd; font-size: 13px;
-  }
-  .fallback-picker input[type="file"] { display: block; width: 100%; margin-top: 6px; font-size: 14px; }
   .warn-banner {
     display: none; margin-top: 10px; padding: 10px 12px; border-radius: 10px;
     background: #fff7e6; border: 1px solid #f0c36d; color: #7a4f01; font-size: 13px;
@@ -71,6 +66,11 @@
   .check > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .bezel { background: #222; padding: 10px; border-radius: 14px; display: inline-block; max-width: 100%; }
   canvas.eink { display: block; width: 100%; max-width: 400px; height: auto; image-rendering: pixelated; background: #f6f6f4; border-radius: 4px; }
+  canvas.eink.draggable { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  canvas.eink.draggable.dragging { cursor: grabbing; }
+  .pos-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #fafbfd; display: grid; gap: 8px; }
+  .nudge-bar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .nudge-bar button { flex: 1 1 auto; min-width: 56px; padding: 7px 8px; font-size: 13px; }
   canvas.wave { display: block; width: 100%; height: 96px; background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; }
   .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
   .btns-1 { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
@@ -327,7 +327,7 @@
       <div class="card sticky-col">
         <div class="rec-head" style="margin-bottom:8px;">
           <h2 style="margin:0;">2. 最終 Gist JSON（一鍵貼上）</h2>
-          <span id="jsonSizeBadge" class="pill ok">0 / 8192 bytes</span>
+          <span id="jsonSizeBadge" class="pill ok">0 / 24576 bytes</span>
         </div>
 
         <div id="gistSummary" class="summary-list"></div>
@@ -476,20 +476,22 @@
           <div style="color:var(--muted);font-size:12px;margin-top:4px;">支援 JPG / PNG / WebP / GIF（手機相簿直接揀相）</div>
         </div>
 
-        <div class="fallback-picker">
-          <label for="fileInputPlain">如上方藍框無反應，請直接按以下系統選檔掣：</label>
-          <input id="fileInputPlain" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/*" />
-        </div>
-
         <p id="pickStatus" class="status"></p>
 
         <div class="controls">
           <div class="row">
-            <label for="layoutMode">圖畫位置與大小</label>
+            <label for="layoutMode">圖畫版面與大小</label>
             <select id="layoutMode">
               <option value="left" selected>左半插畫（200×108，保留右邊 1210 路線牌＋標題）</option>
-              <option value="full">全寬橫幅（376×108，取代整個上半部）</option>
+              <option value="full">上半全寬橫幅（376×108，保留下方 3 行祝福卡）</option>
+              <option value="large">大半版圖片（376×184，只留一行輸入文字框）</option>
+              <option value="poster">全版圖片（376×222，滿版相片無文字框）</option>
             </select>
+          </div>
+
+          <div id="largeCaptionRow" class="row hidden">
+            <label for="largeCaptionInput">單行底部文字框（會同步至 Gist 祝福語第 1 行）</label>
+            <input id="largeCaptionInput" type="text" maxlength="48" placeholder="例如：每一班車都平安準時，生日快樂 ♥" />
           </div>
 
           <div class="row-2">
@@ -510,20 +512,48 @@
             </div>
           </div>
 
+          <div class="pos-box">
+            <div class="rec-head">
+              <label style="margin:0;">📐 移動圖片置中位置與縮放</label>
+              <button id="resetImgPosBtn" class="soft small" type="button">🎯 置中重設</button>
+            </div>
+            <div class="nudge-bar">
+              <button id="nudgeLeftBtn" type="button">⬅ 左移</button>
+              <button id="nudgeUpBtn" type="button">⬆ 上移</button>
+              <button id="nudgeDownBtn" type="button">⬇ 下移</button>
+              <button id="nudgeRightBtn" type="button">➡ 右移</button>
+            </div>
+            <div class="row">
+              <label for="imgZoom">圖片縮放：<span id="imgZoomVal">100</span>%</label>
+              <input id="imgZoom" type="range" min="50" max="250" step="2" value="100" />
+            </div>
+            <div class="row-2">
+              <div class="row">
+                <label for="imgOffsetX">左右微調：<span id="imgOffsetXVal">0</span>%</label>
+                <input id="imgOffsetX" type="range" min="-100" max="100" step="1" value="0" />
+              </div>
+              <div class="row">
+                <label for="imgOffsetY">上下微調：<span id="imgOffsetYVal">0</span>%</label>
+                <input id="imgOffsetY" type="range" min="-100" max="100" step="1" value="0" />
+              </div>
+            </div>
+          </div>
+
           <div class="row">
             <label for="threshold">黑白深淺閾值：<span id="thresholdVal">165</span></label>
             <input id="threshold" type="range" min="30" max="235" value="165" />
           </div>
 
-          <label class="check"><input id="invert" type="checkbox" /> 反色（黑底白線）</label>
+          <label class="check"><input id="invert" type="checkbox" /><span>反色（黑底白線）</span></label>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card sticky-col">
         <h2>2. Note 4（400×300）實機即時預覽</h2>
+        <p class="sub" style="margin-bottom:8px;">💡 載入圖片後，可直接用手指／滑鼠喺下方墨水屏預覽框內<strong>拖曳移動圖片位置</strong>。</p>
         <div style="text-align:center;">
           <div class="bezel">
-            <canvas id="previewCanvas" class="eink" width="400" height="300"></canvas>
+            <canvas id="previewCanvas" class="eink draggable" width="400" height="300"></canvas>
           </div>
         </div>
         <div class="btns">
@@ -563,10 +593,6 @@
             <input id="audioFileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.flac" />
             <strong>🎵 方案二：點此選擇現有語音／歌曲檔</strong>
             <div style="color:var(--muted);font-size:12px;margin-top:4px;">支援 iPhone 語音備忘錄（.m4a）、MP3、WAV、AAC（可剪出 1–20 秒片段）</div>
-          </div>
-          <div class="fallback-picker">
-            <label for="audioFileInputPlain">如上方藍框無反應，請直接按系統選檔掣：</label>
-            <input id="audioFileInputPlain" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac" />
           </div>
         </div>
 
@@ -1017,17 +1043,25 @@ function rebuildMasterJson() {
   masterJsonBox.value = jsonText;
 
   const byteLen = new TextEncoder().encode(jsonText).length;
-  jsonSizeBadge.textContent = `${byteLen} / 8192 bytes`;
-  if (byteLen > 8192) {
+  jsonSizeBadge.textContent = `${byteLen} / 24576 bytes`;
+  if (byteLen > 24576) {
     jsonSizeBadge.className = 'pill live';
-  } else if (byteLen > 7000) {
+  } else if (byteLen > 21000) {
     jsonSizeBadge.className = 'pill warn';
   } else {
     jsonSizeBadge.className = 'pill ok';
   }
 
+  const artLayoutNames = {
+    left: '左半插畫 200×108',
+    full: '上半橫幅 376×108',
+    large: '大半版 376×184＋單行文字框',
+    poster: '全版相片 376×222'
+  };
   const artDesc = payload.art_b64
-    ? (artSource.value === 'orig_bus' ? '經典原版雙層巴士' : '自訂 1-bit 圖畫 (art_b64)')
+    ? (artSource.value === 'orig_bus'
+        ? '經典原版雙層巴士'
+        : `自訂 1-bit 圖畫（${loadedImage ? (artLayoutNames[layoutMode.value] || 'art_b64') : 'art_b64'}）`)
     : (payload.art_url ? '遠端圖片網址 (art_url)' : '機身預設（線條小狗等巴士）');
 
   let soundDesc = '沿用機身預設';
@@ -1333,9 +1367,9 @@ genSoundIdBtn.addEventListener('click', () => {
 copyMasterJsonBtn.addEventListener('click', () => {
   rebuildMasterJson();
   const byteLen = new TextEncoder().encode(masterJsonBox.value).length;
-  if (byteLen > 8192) {
+  if (byteLen > 24576) {
     masterStatus.className = 'status err';
-    masterStatus.textContent = '⚠ JSON 超過 8192 bytes 上限，建議改用左半插畫（200×108）或 art_url 外鏈！';
+    masterStatus.textContent = '⚠ JSON 超過 24576 bytes 上限，建議改用 art_url 外鏈或精簡內容！';
     return;
   }
   copyToClipboard(masterJsonBox.value, masterJsonBox, masterStatus, '完整 blessing.json');
@@ -1487,17 +1521,29 @@ resetGistBtn.addEventListener('click', () => {
   renderAll();
 });
 
-// ================= TAB 2: IMAGE CONVERTER =================
+// ================= TAB 3: IMAGE CONVERTER =================
 let loadedImage = null;
 let currentObjectUrl = null;
 
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('fileInput');
-const fileInputPlain = document.getElementById('fileInputPlain');
 const pickStatus = document.getElementById('pickStatus');
 const layoutMode = document.getElementById('layoutMode');
+const largeCaptionRow = document.getElementById('largeCaptionRow');
+const largeCaptionInput = document.getElementById('largeCaptionInput');
 const ditherMode = document.getElementById('ditherMode');
 const fitMode = document.getElementById('fitMode');
+const imgZoom = document.getElementById('imgZoom');
+const imgZoomVal = document.getElementById('imgZoomVal');
+const imgOffsetX = document.getElementById('imgOffsetX');
+const imgOffsetXVal = document.getElementById('imgOffsetXVal');
+const imgOffsetY = document.getElementById('imgOffsetY');
+const imgOffsetYVal = document.getElementById('imgOffsetYVal');
+const resetImgPosBtn = document.getElementById('resetImgPosBtn');
+const nudgeLeftBtn = document.getElementById('nudgeLeftBtn');
+const nudgeRightBtn = document.getElementById('nudgeRightBtn');
+const nudgeUpBtn = document.getElementById('nudgeUpBtn');
+const nudgeDownBtn = document.getElementById('nudgeDownBtn');
 const threshold = document.getElementById('threshold');
 const thresholdVal = document.getElementById('thresholdVal');
 const invert = document.getElementById('invert');
@@ -1508,6 +1554,43 @@ const copyArtBtn = document.getElementById('copyArtBtn');
 const outputBox = document.getElementById('outputBox');
 const sizeInfo = document.getElementById('sizeInfo');
 const artStatus = document.getElementById('artStatus');
+
+function getArtBox() {
+  const mode = layoutMode.value;
+  if (mode === 'poster') return { x: 12, y: 44, w: 376, h: 222, mode };
+  if (mode === 'large') return { x: 12, y: 44, w: 376, h: 184, mode };
+  if (mode === 'full') return { x: 12, y: 44, w: 376, h: 108, mode };
+  return { x: 14, y: 44, w: 200, h: 108, mode: 'left' };
+}
+
+function updateImagePosReadout() {
+  imgZoomVal.textContent = imgZoom.value;
+  imgOffsetXVal.textContent = imgOffsetX.value;
+  imgOffsetYVal.textContent = imgOffsetY.value;
+}
+
+function resetImageTransform() {
+  imgZoom.value = '100';
+  imgOffsetX.value = '0';
+  imgOffsetY.value = '0';
+  updateImagePosReadout();
+}
+
+function syncLargeCaptionFromMsg() {
+  const raw = msgInput.value || '';
+  const firstLine = raw.split('\n')[0] || '';
+  if (document.activeElement !== largeCaptionInput && largeCaptionInput.value !== firstLine) {
+    largeCaptionInput.value = firstLine;
+  }
+}
+
+largeCaptionInput.addEventListener('input', () => {
+  const lines = (msgInput.value || '').split('\n');
+  lines[0] = largeCaptionInput.value;
+  msgInput.value = lines.join('\n');
+  rebuildMasterJson();
+  renderAll();
+});
 
 function setPickStatus(msg, isErr) {
   pickStatus.textContent = msg;
@@ -1520,6 +1603,7 @@ function loadViaFileReader(file) {
     const img = new Image();
     img.onload = () => {
       loadedImage = img;
+      resetImageTransform();
       setPickStatus(`✓ 已載入：${file.name || '相簿圖片'}（${img.width}×${img.height}）`, false);
       renderAll();
     };
@@ -1540,6 +1624,7 @@ function loadFile(file) {
     const img = new Image();
     img.onload = () => {
       loadedImage = img;
+      resetImageTransform();
       setPickStatus(`✓ 已載入：${file.name || '相簿圖片'}（${img.width}×${img.height}）`, false);
       renderAll();
     };
@@ -1551,7 +1636,6 @@ function loadFile(file) {
 }
 
 fileInput.addEventListener('change', e => { if (e.target.files?.[0]) loadFile(e.target.files[0]); });
-fileInputPlain.addEventListener('change', e => { if (e.target.files?.[0]) loadFile(e.target.files[0]); });
 dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
 dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
 dropzone.addEventListener('drop', e => {
@@ -1559,12 +1643,80 @@ dropzone.addEventListener('drop', e => {
   if (e.dataTransfer.files?.[0]) loadFile(e.dataTransfer.files[0]);
 });
 
-[layoutMode, ditherMode, fitMode, threshold, invert].forEach(el => {
+[layoutMode, ditherMode, fitMode, imgZoom, imgOffsetX, imgOffsetY, threshold, invert].forEach(el => {
   el.addEventListener('input', () => {
     thresholdVal.textContent = threshold.value;
+    updateImagePosReadout();
     renderAll();
   });
 });
+
+resetImgPosBtn.addEventListener('click', () => {
+  resetImageTransform();
+  renderAll();
+});
+
+function nudgeImageOffset(dxPct, dyPct) {
+  const clamp = v => Math.max(-100, Math.min(100, Math.round(v)));
+  imgOffsetX.value = String(clamp((Number(imgOffsetX.value) || 0) + dxPct));
+  imgOffsetY.value = String(clamp((Number(imgOffsetY.value) || 0) + dyPct));
+  updateImagePosReadout();
+  renderAll();
+}
+nudgeLeftBtn.addEventListener('click', () => nudgeImageOffset(-4, 0));
+nudgeRightBtn.addEventListener('click', () => nudgeImageOffset(4, 0));
+nudgeUpBtn.addEventListener('click', () => nudgeImageOffset(0, -4));
+nudgeDownBtn.addEventListener('click', () => nudgeImageOffset(0, 4));
+
+// Direct touch / mouse drag panning on the 400x300 e-ink preview canvas
+let artDragState = null;
+let artDragRaf = 0;
+
+previewCanvas.addEventListener('pointerdown', e => {
+  if (!loadedImage) return;
+  const rect = previewCanvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  previewCanvas.setPointerCapture(e.pointerId);
+  previewCanvas.classList.add('dragging');
+  artDragState = {
+    pointerId: e.pointerId,
+    startClientX: e.clientX,
+    startClientY: e.clientY,
+    startOffX: Number(imgOffsetX.value) || 0,
+    startOffY: Number(imgOffsetY.value) || 0,
+    rectW: rect.width,
+    rectH: rect.height
+  };
+  e.preventDefault();
+});
+
+previewCanvas.addEventListener('pointermove', e => {
+  if (!artDragState || e.pointerId !== artDragState.pointerId) return;
+  const box = getArtBox();
+  const dxCanvas = (e.clientX - artDragState.startClientX) * (400 / artDragState.rectW);
+  const dyCanvas = (e.clientY - artDragState.startClientY) * (300 / artDragState.rectH);
+  const nextX = Math.max(-100, Math.min(100, Math.round(artDragState.startOffX + (dxCanvas / box.w) * 100)));
+  const nextY = Math.max(-100, Math.min(100, Math.round(artDragState.startOffY + (dyCanvas / box.h) * 100)));
+  imgOffsetX.value = String(nextX);
+  imgOffsetY.value = String(nextY);
+  updateImagePosReadout();
+  if (!artDragRaf) {
+    artDragRaf = requestAnimationFrame(() => {
+      artDragRaf = 0;
+      renderAll();
+    });
+  }
+  e.preventDefault();
+});
+
+function endArtDrag(e) {
+  if (!artDragState || (e && e.pointerId !== artDragState.pointerId)) return;
+  try { previewCanvas.releasePointerCapture(artDragState.pointerId); } catch {}
+  artDragState = null;
+  previewCanvas.classList.remove('dragging');
+}
+previewCanvas.addEventListener('pointerup', endArtDrag);
+previewCanvas.addEventListener('pointercancel', endArtDrag);
 
 function convertImageTo1Bit(img, targetW, targetH) {
   const off = document.createElement('canvas');
@@ -1572,11 +1724,14 @@ function convertImageTo1Bit(img, targetW, targetH) {
   const octx = off.getContext('2d');
   octx.fillStyle = '#ffffff'; octx.fillRect(0, 0, targetW, targetH);
 
-  const scale = fitMode.value === 'cover'
+  const baseScale = fitMode.value === 'cover'
     ? Math.max(targetW / img.width, targetH / img.height)
     : Math.min(targetW / img.width, targetH / img.height);
+  const zoomFactor = Math.max(0.5, Math.min(2.5, (Number(imgZoom.value) || 100) / 100));
+  const scale = baseScale * zoomFactor;
   const drawW = img.width * scale, drawH = img.height * scale;
-  const dx = (targetW - drawW) / 2, dy = (targetH - drawH) / 2;
+  const dx = (targetW - drawW) / 2 + ((Number(imgOffsetX.value) || 0) / 100) * targetW;
+  const dy = (targetH - drawH) / 2 + ((Number(imgOffsetY.value) || 0) / 100) * targetH;
   octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = 'high';
   octx.drawImage(img, dx, dy, drawW, drawH);
 
@@ -1638,26 +1793,67 @@ function drawRoundedRect(x, y, w, h, r, fill, stroke) {
   if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
 }
 
+function getPreviewHintPill() {
+  if (!replyEnabledChk.checked) return { label: '', highlight: false };
+  const hasPrompt = (replyPromptInput.value || '').trim().length > 0;
+  const hintMode = replyHintSelect.value || 'auto';
+  if (hintMode === 'show') {
+    return { label: hasPrompt ? '▼ 覆我 ♥' : '▼ 回覆', highlight: hasPrompt };
+  }
+  if (hintMode !== 'hide' && hasPrompt) {
+    return { label: '▼ 覆我 ♥', highlight: true };
+  }
+  return { label: '', highlight: false };
+}
+
+function drawPreviewHintPill(pillX, pillY, pill, maxW) {
+  if (!pill.label) return 0;
+  ctx.font = 'bold 12.5px "PingFang HK", "Microsoft JhengHei", sans-serif';
+  const pillW = Math.min(maxW || 120, Math.ceil(ctx.measureText(pill.label).width) + 14);
+  drawRoundedRect(pillX, pillY, pillW, 20, 5, pill.highlight ? '#161616' : '#f6f6f4', '#161616');
+  ctx.fillStyle = pill.highlight ? '#f6f6f4' : '#161616';
+  ctx.textAlign = 'left';
+  ctx.fillText(pill.label, pillX + 7, pillY + 14.5);
+  return pillW;
+}
+
 function renderAll() {
+  syncLargeCaptionFromMsg();
+  const box = getArtBox();
+  largeCaptionRow.classList.toggle('hidden', box.mode !== 'large');
+
   ctx.fillStyle = '#f6f6f4'; ctx.fillRect(0, 0, 400, 300);
-  ctx.fillStyle = '#161616'; ctx.font = '15px sans-serif';
+  ctx.fillStyle = '#161616'; ctx.font = '15px "PingFang HK", "Microsoft JhengHei", sans-serif';
+  ctx.textAlign = 'left';
   ctx.fillText('12/10 星期四 23:00', 12, 24);
-  for (let i = 0; i < 3; i++) ctx.fillRect(328 + i * 6, 18 - i * 4, 4, 4 + i * 4);
-  ctx.strokeStyle = '#161616'; ctx.lineWidth = 1;
-  ctx.strokeRect(364.5, 10.5, 23, 11); ctx.fillRect(388, 14, 3, 4); ctx.fillRect(367, 13, 15, 6);
+  // Wi-Fi bars + Style A unified battery icon (44x16)
+  for (let i = 0; i < 3; i++) ctx.fillRect(312 + i * 6, 18 - i * 4, 4, 4 + i * 4);
+  drawRoundedRect(341, 10, 44, 16, 3, '#f6f6f4', '#161616');
+  ctx.fillStyle = '#161616';
+  ctx.fillRect(385, 14, 3, 8);
+  ctx.fillRect(343, 12, 31, 12);
+  ctx.save();
+  ctx.font = 'bold 10px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f6f6f4';
+  ctx.fillText('78%', 363, 21.5);
+  ctx.restore();
   for (let x = 12; x < 388; x += 4) ctx.fillRect(x, 42, 1, 1);
 
-  const isFull = layoutMode.value === 'full', artW = isFull ? 376 : 200, artH = 108;
   if (loadedImage) {
-    const res = convertImageTo1Bit(loadedImage, artW, artH);
+    const res = convertImageTo1Bit(loadedImage, box.w, box.h);
     latestArtCode = res.code;
-    const artX = isFull ? 12 : 14, artY = 44;
-    for (let y = 0; y < res.h; y++) {
-      for (let x = 0; x < res.w; x++) {
-        ctx.fillStyle = res.bits[y * res.w + x] ? '#161616' : '#f6f6f4';
-        ctx.fillRect(artX + x, artY + y, 1, 1);
-      }
+    const imgData = ctx.createImageData(res.w, res.h);
+    const d = imgData.data;
+    for (let i = 0; i < res.w * res.h; i++) {
+      const dark = res.bits[i] === 1;
+      const p = i * 4;
+      d[p]     = dark ? 0x16 : 0xf6;
+      d[p + 1] = dark ? 0x16 : 0xf6;
+      d[p + 2] = dark ? 0x16 : 0xf4;
+      d[p + 3] = 0xff;
     }
+    ctx.putImageData(imgData, box.x, box.y);
     outputBox.value = res.code;
     sizeInfo.textContent = `${res.w}×${res.h} · ${res.rawBytes} bytes（編碼 ${res.code.length} 字元）`;
     copyArtBtn.disabled = false;
@@ -1665,38 +1861,77 @@ function renderAll() {
     if (artSource.value === 'custom_b64') rebuildMasterJson();
   } else {
     ctx.strokeStyle = '#9aa5b4'; ctx.setLineDash([4, 3]);
-    ctx.strokeRect(isFull ? 12.5 : 14.5, 44.5, artW - 1, artH - 1);
+    ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
     ctx.setLineDash([]);
-    ctx.fillStyle = '#6c7a8e'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(`此區顯示自訂圖畫（${artW}×${artH}）`, (isFull ? 12 : 14) + artW / 2, 102);
+    ctx.fillStyle = '#6c7a8e'; ctx.font = '13px "PingFang HK", "Microsoft JhengHei", sans-serif'; ctx.textAlign = 'center';
+    const modeLabel = box.mode === 'poster'
+      ? '全版相片區'
+      : (box.mode === 'large' ? '大半版相片區' : '自訂圖畫區');
+    ctx.fillText(`${modeLabel}（${box.w}×${box.h}）`, box.x + box.w / 2, box.y + box.h / 2 + 4);
     ctx.textAlign = 'left';
   }
 
-  if (!isFull) {
-    drawRoundedRect(225, 53, 160, 44, 7, '#161616', null);
-    drawRoundedRect(222, 50, 160, 44, 7, '#f6f6f4', '#161616');
-    drawRoundedRect(227, 55, 38, 34, 4, '#161616', null);
-    ctx.fillStyle = '#f6f6f4'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('♥', 246, 78);
-    ctx.fillStyle = '#161616'; ctx.font = 'bold 26px monospace';
-    ctx.fillText((routeInput.value || '1210').trim(), 324, 81);
-    ctx.font = 'bold 16px sans-serif'; ctx.fillText(titleInput.value || '', 302, 118);
-    ctx.beginPath(); ctx.moveTo(232, 134); ctx.lineTo(294, 134); ctx.moveTo(310, 134); ctx.lineTo(372, 134);
-    ctx.strokeStyle = '#161616'; ctx.stroke();
-    ctx.font = '12px sans-serif'; ctx.fillText('♥', 302, 138);
+  const hintPill = getPreviewHintPill();
+
+  if (box.mode === 'poster') {
+    // Full-page photo: no text box, only optional reply hint pill at bottom-left
+    if (hintPill.label) {
+      drawPreviewHintPill(16, 243, hintPill, 120);
+    }
+  } else if (box.mode === 'large') {
+    // Large photo + single-line framed text bar (y = 231..263)
+    const barX = 16, barY = 231, barW = 366, barH = 32;
+    drawRoundedRect(barX + 2, barY + 2, barW, barH, 7, '#161616', null);
+    drawRoundedRect(barX, barY, barW, barH, 7, '#f6f6f4', '#161616');
+    let textLeft = barX + 10;
+    if (hintPill.label) {
+      const pw = drawPreviewHintPill(barX + 7, barY + 6, hintPill, 110);
+      textLeft = barX + 7 + pw + 8;
+    }
+    const rawMsg = useLocalBlessingChk.checked
+      ? '祝你生日快樂！'
+      : (msgInput.value || '').split('\n')[0].trim() || (titleInput.value || '').trim();
+    ctx.fillStyle = '#161616';
+    ctx.font = '15px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.textAlign = 'center';
+    const availW = Math.max(80, (barX + barW - 10) - textLeft);
+    ctx.fillText(rawMsg.slice(0, 24), textLeft + availW / 2, barY + 21.5);
+    ctx.textAlign = 'left';
+  } else {
+    if (box.mode === 'left') {
+      drawRoundedRect(225, 53, 160, 44, 7, '#161616', null);
+      drawRoundedRect(222, 50, 160, 44, 7, '#f6f6f4', '#161616');
+      drawRoundedRect(227, 55, 38, 34, 4, '#161616', null);
+      ctx.fillStyle = '#f6f6f4'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('♥', 246, 78);
+      ctx.fillStyle = '#161616'; ctx.font = 'bold 26px monospace';
+      ctx.fillText((routeInput.value || '1210').trim(), 324, 81);
+      ctx.font = 'bold 16px "PingFang HK", "Microsoft JhengHei", sans-serif';
+      ctx.fillText(titleInput.value || '', 302, 118);
+      ctx.beginPath(); ctx.moveTo(232, 134); ctx.lineTo(294, 134); ctx.moveTo(310, 134); ctx.lineTo(372, 134);
+      ctx.strokeStyle = '#161616'; ctx.stroke();
+      ctx.font = '12px sans-serif'; ctx.fillText('♥', 302, 138);
+      ctx.textAlign = 'left';
+    }
+
+    drawRoundedRect(19, 160, 366, 106, 8, '#161616', null);
+    drawRoundedRect(16, 157, 366, 106, 8, '#f6f6f4', '#161616');
+    ctx.fillStyle = '#161616';
+    const lines = (msgInput.value || '').split('\n').slice(0, 3);
+    ctx.font = '15px "PingFang HK", "Microsoft JhengHei", sans-serif'; ctx.textAlign = 'center';
+    const startY = 185 + (3 - lines.length) * 10;
+    lines.forEach((ln, i) => ctx.fillText(ln, 199, startY + i * 21));
+    if (hintPill.label) {
+      drawPreviewHintPill(26, 238, hintPill, 120);
+    }
+    ctx.textAlign = 'right'; ctx.font = '14px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    ctx.fillText(sigInput.value || '', 368, 253);
     ctx.textAlign = 'left';
   }
 
-  drawRoundedRect(19, 160, 366, 106, 8, '#161616', null);
-  drawRoundedRect(16, 157, 366, 106, 8, '#f6f6f4', '#161616');
   ctx.fillStyle = '#161616';
-  const lines = (msgInput.value || '').split('\n').slice(0, 3);
-  ctx.font = '15px sans-serif'; ctx.textAlign = 'center';
-  const startY = 185 + (3 - lines.length) * 10;
-  lines.forEach((ln, i) => ctx.fillText(ln, 199, startY + i * 21));
-  ctx.textAlign = 'right'; ctx.font = '14px sans-serif';
-  ctx.fillText(sigInput.value || '', 368, 253);
-  ctx.textAlign = 'left'; ctx.font = '15px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.font = '15px "PingFang HK", "Microsoft JhengHei", sans-serif';
   ctx.fillText('香港天文台 21°C · 72% · 晴', 12, 291);
 }
 
@@ -1719,7 +1954,6 @@ const recBadge = document.getElementById('recBadge');
 const recMeter = document.getElementById('recMeter');
 const audioDropzone = document.getElementById('audioDropzone');
 const audioFileInput = document.getElementById('audioFileInput');
-const audioFileInputPlain = document.getElementById('audioFileInputPlain');
 const audioLoadStatus = document.getElementById('audioLoadStatus');
 const waveCanvas = document.getElementById('waveCanvas');
 const wctx = waveCanvas.getContext('2d');
@@ -1869,7 +2103,6 @@ async function loadAudioFile(file) {
 }
 
 audioFileInput.addEventListener('change', e => { if (e.target.files?.[0]) loadAudioFile(e.target.files[0]); });
-audioFileInputPlain.addEventListener('change', e => { if (e.target.files?.[0]) loadAudioFile(e.target.files[0]); });
 audioDropzone.addEventListener('dragover', e => { e.preventDefault(); audioDropzone.classList.add('drag'); });
 audioDropzone.addEventListener('dragleave', () => audioDropzone.classList.remove('drag'));
 audioDropzone.addEventListener('drop', e => {
