@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="1210幸福巴士總控台" />
-<title>1210幸福巴士 遠端總控台 v1.1.1（Gist 設定＋回覆頁＋換圖＋錄音）</title>
+<title>1210幸福巴士 遠端總控台 v1.1.4（一鍵寫 Gist＋多時段同步＋模板庫＋MP3）</title>
 <style>
   :root {
     --bg: #f4f6f9; --card: #ffffff; --text: #142033; --muted: #5a697e;
@@ -56,7 +56,7 @@
   .row-inline > input { flex: 1; min-width: 0; }
   @media (max-width: 480px) { .row-2 { grid-template-columns: 1fr; } }
   label { font-size: 13px; font-weight: 600; }
-  select, input[type="text"], input[type="url"], input[type="number"], input[type="time"], textarea {
+  select, input[type="text"], input[type="url"], input[type="number"], input[type="time"], input[type="password"], textarea {
     width: 100%; padding: 9px 10px; border: 1px solid var(--border);
     border-radius: 8px; font: inherit; background: #fff; color: var(--text);
   }
@@ -135,13 +135,34 @@
   .kaomoji-chip:hover, .kaomoji-chip:active { background: #eef4ff; border-color: var(--accent); color: var(--accent); }
   .kaomoji-chip.featured { background: #f5f8ff; border-color: #bfd4ff; }
   .kaomoji-toast { font-size: 12.5px; font-weight: 700; color: var(--ok); }
+  .preset-drawer summary {
+    cursor: pointer; list-style: none; display: flex; align-items: center;
+    justify-content: space-between; gap: 8px; font-size: 15px; font-weight: 700;
+  }
+  .preset-drawer summary::-webkit-details-marker { display: none; }
+  .preset-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+  .preset-toolbar input[type="text"] { flex: 1 1 220px; min-width: 180px; }
+  .preset-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 10px; margin-top: 10px; }
+  .preset-item {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #fafbfd;
+    display: grid; grid-template-columns: 92px 1fr; gap: 10px; align-items: center;
+  }
+  .preset-thumb {
+    width: 92px; height: 69px; border-radius: 6px; border: 1.5px solid #222;
+    background: #f6f6f4; display: block; image-rendering: pixelated;
+  }
+  .preset-meta { min-width: 0; display: grid; gap: 3px; }
+  .preset-title { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preset-desc { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .preset-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
+  .preset-actions button { padding: 5px 8px; font-size: 12px; border-radius: 7px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
-    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.1</span></h1>
-    <p class="sub">一站式修改所有 GitHub Gist 遠端設定（祝福語、休眠回覆頁＋即時預覽、待機圖畫、音樂／錄音 WAV、NFC 連結、每日喚醒與遠端 OTA 更新），100% 本地處理！</p>
+    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.4</span></h1>
+    <p class="sub">一站式修改所有 GitHub Gist 遠端設定（祝福語、休眠回覆頁＋即時預覽、待機圖畫、錄音／手機影片抽聲轉 MP3・WAV、NFC 連結、每日喚醒與遠端 OTA 更新），100% 本地處理！</p>
     <div id="iosFileWarn" class="warn-banner">
       <strong>iPhone / 本地檔案提示：</strong>如果你係喺 iOS「檔案」App 預覽開呢個 HTML，蘋果會停用相簿、咪高峰同網絡載入；請用 <strong>GitHub Pages（https://）</strong>網址喺 Safari 開啟。
     </div>
@@ -149,7 +170,7 @@
       <button id="tabGistBtn" class="tab-btn active" type="button" role="tab" aria-selected="true">🎛️ Gist 總控台</button>
       <button id="tabReplyBtn" class="tab-btn" type="button" role="tab" aria-selected="false">💌 回覆頁設定</button>
       <button id="tabArtBtn" class="tab-btn" type="button" role="tab" aria-selected="false">🖼️ 圖片轉墨水屏</button>
-      <button id="tabAudioBtn" class="tab-btn" type="button" role="tab" aria-selected="false">🎙️ 錄音／音樂轉 WAV</button>
+      <button id="tabAudioBtn" class="tab-btn" type="button" role="tab" aria-selected="false">🎙️ 錄音／影片轉 MP3</button>
     </div>
     <details class="kaomoji-drawer">
       <summary>
@@ -165,6 +186,25 @@
 
   <!-- ================= TAB 1: MASTER GIST CONTROL PANEL ================= -->
   <div id="panelGist" class="tab-panel active">
+    <details id="presetDrawer" class="card preset-drawer" style="margin-bottom:14px;">
+      <summary>
+        <span>🗂️ 已儲存待機頁面（模板庫）</span>
+        <span id="presetCountPill" class="pill">0 個模板</span>
+      </summary>
+      <p class="sub" style="margin-top:6px;">
+        將目前設計好嘅待機畫面（文字＋轉好嘅 1-bit 圖畫＋音效＋回覆頁＋NFC）存起，日後一鍵切換套用，唔使重新較圖打字！
+      </p>
+      <div class="preset-toolbar">
+        <input id="presetNameInput" type="text" maxlength="40" placeholder="輸入待機頁面名稱（例如：🎂 1210 生日版、🎄 聖誕合照）" />
+        <button id="savePresetBtn" class="primary small" type="button">💾 儲存目前頁面</button>
+        <button id="exportPresetsBtn" class="soft small" type="button">📤 匯出備份</button>
+        <button id="importPresetsBtn" class="small" type="button">📥 匯入</button>
+        <input id="importPresetsFile" type="file" accept=".json,application/json" class="hidden" />
+      </div>
+      <p id="presetStatus" class="status" style="margin-top:6px;"></p>
+      <div id="savedPresetsList" class="preset-list"></div>
+    </details>
+
     <div class="grid">
       <div class="card">
         <div class="rec-head" style="margin-bottom:10px;">
@@ -227,13 +267,13 @@
           </div>
 
           <!-- C. 音效 / 語音控制 -->
-          <h3>🎵 休眠音效／錄音 WAV 控制</h3>
+          <h3>🎵 休眠音效／錄音 MP3・WAV 控制</h3>
           <div class="row">
             <label for="soundMode">音效模式</label>
             <select id="soundMode">
               <option value="device">沿用機身 Web 設定頁預設（不覆蓋）</option>
               <option value="builtin" selected>指定內置八音盒旋律（sound）</option>
-              <option value="wav">播放雲端錄音／歌曲 WAV（audio_url）</option>
+              <option value="wav">播放雲端錄音／歌曲 MP3 或 WAV（audio_url）</option>
               <option value="notes">自訂簡譜音符（sound）</option>
               <option value="none">遠端暫時靜音（sound: "none"）</option>
             </select>
@@ -251,11 +291,11 @@
           </div>
 
           <div id="soundWavRow" class="row hidden">
-            <label for="gistAudioUrlInput">雲端 WAV 直鏈（audio_url，必須 https://）</label>
-            <input id="gistAudioUrlInput" type="url" maxlength="256" placeholder="https://raw.githubusercontent.com/lblb21d-source/bus-art/main/birthday_voice.wav" />
+            <label for="gistAudioUrlInput">雲端 MP3 / WAV 直鏈（audio_url，必須 https://）</label>
+            <input id="gistAudioUrlInput" type="url" maxlength="256" placeholder="https://raw.githubusercontent.com/lblb21d-source/bus-art/main/birthday_voice.mp3" />
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;">
-              <button type="button" class="soft small" onclick="switchTab('audio')">去「🎙️ 錄音／轉 WAV」製作 →</button>
-              <a class="link-soft" style="margin:0;padding:7px 10px;font-size:13px;" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">上載 WAV 去 GitHub →</a>
+              <button type="button" class="soft small" onclick="switchTab('audio')">去「🎙️ 錄音／影片轉 MP3」製作 →</button>
+              <a class="link-soft" style="margin:0;padding:7px 10px;font-size:13px;" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">上載 MP3 / WAV 去 GitHub →</a>
             </div>
           </div>
 
@@ -265,6 +305,20 @@
           </div>
 
           <div id="soundDetailWrap" class="controls" style="margin-top:0;">
+            <div class="row-2">
+              <div class="row">
+                <label for="soundTriggerSelect">播放時機（sound_trigger）</label>
+                <select id="soundTriggerSelect">
+                  <option value="sleep" selected>🌙 進入待機／休眠畫面時播放（預設）</option>
+                  <option value="scheduled">⏰ 只喺指定時間準時播放（入待機時靜音）</option>
+                  <option value="both">✨ 待機畫面或指定時間皆可（配 sound_id 只播一次）</option>
+                </select>
+              </div>
+              <div id="soundTimeRow" class="row hidden">
+                <label for="soundTimeInput">指定播放時間（sound_time，充電中亦照播）</label>
+                <input id="soundTimeInput" type="time" value="08:00" />
+              </div>
+            </div>
             <div class="row-2">
               <div class="row">
                 <label class="check" style="margin-bottom:2px;"><input id="volOverride" type="checkbox" checked /><span>覆蓋音量（<span id="gistVolVal">75</span>%）</span></label>
@@ -283,7 +337,7 @@
               </div>
             </div>
             <div class="row">
-              <label for="gistSoundIdInput">防重複編號（sound_id，留空＝每次入休眠都播；填新編號＝只觸發一次）</label>
+              <label for="gistSoundIdInput">防重複編號（sound_id，填編號＝先到先播只響一次；留空＝每次／每日照播）</label>
               <div class="row-inline">
                 <input id="gistSoundIdInput" type="text" maxlength="64" placeholder="留空或按右邊產生新編號（如 msg-1210-01）" />
                 <button id="genSoundIdBtn" class="soft small" type="button">🎲 新編號</button>
@@ -325,28 +379,53 @@
           </div>
 
           <!-- F. 遠端每日固定靜音同步時間 -->
-          <h3>🔄 遠端每日固定靜音同步時間（絕不出聲）</h3>
-          <div class="row-2">
-            <div class="row">
-              <label for="dailySyncMode">每日固定時刻靜音同步</label>
-              <select id="dailySyncMode">
-                <option value="keep" selected>不覆蓋（保留機身原有設定）</option>
-                <option value="on">開啟每日固定時刻靜音同步</option>
-                <option value="off">關閉每日固定時刻靜音同步</option>
-              </select>
+          <h3>🔄 遠端每日固定靜音同步時間（最多 4 個時段，絕不出聲）</h3>
+          <div class="row">
+            <label for="dailySyncMode">每日固定時刻靜音同步</label>
+            <select id="dailySyncMode">
+              <option value="keep" selected>不覆蓋（保留機身原有設定）</option>
+              <option value="on">開啟每日固定時刻靜音同步（支援 1–4 個時間點）</option>
+              <option value="off">關閉每日固定時刻靜音同步</option>
+            </select>
+          </div>
+          <div id="dailySyncTimeWrap" class="controls hidden" style="margin-top:4px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#fafbfd;">
+            <div class="row-2">
+              <div class="row">
+                <label for="dailySyncTimeInput">同步時間 1（主時間）</label>
+                <input id="dailySyncTimeInput" type="time" value="00:00" />
+              </div>
+              <div class="row">
+                <label for="dailySyncTimeInput2">同步時間 2（選填）</label>
+                <div class="row-inline">
+                  <input id="dailySyncTimeInput2" type="time" value="" />
+                  <button type="button" class="small" onclick="clearSyncSlot(2)" title="清除時間 2">✕</button>
+                </div>
+              </div>
             </div>
-            <div id="dailySyncTimeWrap" class="row hidden">
-              <label for="dailySyncTimeInput">每日靜音同步時刻（daily_sync_time）</label>
-              <input id="dailySyncTimeInput" type="time" value="00:00" />
+            <div class="row-2">
+              <div class="row">
+                <label for="dailySyncTimeInput3">同步時間 3（選填）</label>
+                <div class="row-inline">
+                  <input id="dailySyncTimeInput3" type="time" value="" />
+                  <button type="button" class="small" onclick="clearSyncSlot(3)" title="清除時間 3">✕</button>
+                </div>
+              </div>
+              <div class="row">
+                <label for="dailySyncTimeInput4">同步時間 4（選填）</label>
+                <div class="row-inline">
+                  <input id="dailySyncTimeInput4" type="time" value="" />
+                  <button type="button" class="small" onclick="clearSyncSlot(4)" title="清除時間 4">✕</button>
+                </div>
+              </div>
             </div>
           </div>
-          <p class="sub">例如設 <code>00:00</code> 零點準時靜靜同步 Gist 祝福／圖畫／NFC，保證全程唔會發出音效！</p>
+          <p class="sub">例如設 <code>00:00</code>、<code>12:00</code>、<code>18:00</code> 準時靜靜同步 Gist 祝福／圖畫／NFC，每次只用約 0.3% 電量且全程唔出聲！</p>
 
           <!-- G. 遠端指定版本韌體更新 -->
           <h3>🚀 遠端推送韌體更新（指定版本號 ota_target）</h3>
           <div class="row">
             <label for="otaTargetInput">目標韌體版本號（ota_target，留空＝不推送更新）</label>
-            <input id="otaTargetInput" type="text" maxlength="24" placeholder="例如 1.1.1（需先將對應 .bin 與 ota-manifest.json 上載到 bus-art）" spellcheck="false" />
+            <input id="otaTargetInput" type="text" maxlength="24" placeholder="例如 1.1.4（需先將對應 .bin 與 ota-manifest.json 上載到 bus-art）" spellcheck="false" />
             <p class="sub">只會喺目標版本高於機身目前版本，而且<strong>充電中或電量 ≥ 40%</strong> 先會自動更新；完成重啟後會經 Telegram 回報俾你！</p>
           </div>
         </div>
@@ -355,31 +434,57 @@
       <!-- RIGHT COLUMN: LIVE SUMMARY & MASTER JSON OUTPUT -->
       <div class="card sticky-col">
         <div class="rec-head" style="margin-bottom:8px;">
-          <h2 style="margin:0;">2. 最終 Gist JSON（一鍵貼上）</h2>
+          <h2 style="margin:0;">2. 發布到 Gist（一鍵直寫或複製）</h2>
           <span id="jsonSizeBadge" class="pill ok">0 / 24576 bytes</span>
         </div>
 
         <div id="gistSummary" class="summary-list"></div>
 
-        <div class="btns-1">
-          <button id="copyMasterJsonBtn" class="primary" type="button">📋 一鍵複製完整 blessing.json</button>
+        <div class="btns">
+          <button id="pushGistBtn" class="primary" type="button">🚀 一鍵直接寫入 Gist</button>
+          <button id="copyMasterJsonBtn" class="soft" type="button">📋 複製 JSON</button>
         </div>
-        <a class="link-soft" href="https://gist.github.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/edit" target="_blank" rel="noopener">
-          前往我嘅 GitHub Gist 編輯頁貼上 →
-        </a>
 
         <p id="masterStatus" class="status"></p>
 
+        <details id="gistTokenDrawer" class="kaomoji-drawer" style="margin-top:10px;">
+          <summary>
+            <span>🔑 一鍵直寫 Gist 設定（GitHub Token）</span>
+            <span id="gistTokenPill" class="pill">未設定</span>
+          </summary>
+          <div class="controls" style="margin-top:8px;">
+            <p class="sub">
+              Token <strong>只會儲存在你呢部手機瀏覽器本地（localStorage）</strong>，絕對唔會上載到任何地方。設定一次後即可永遠一鍵直寫 Gist！
+            </p>
+            <div class="row">
+              <label for="gistTokenInput">GitHub Personal Access Token（Classic，只需勾選 <code>gist</code> 權限）</label>
+              <input id="gistTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="貼上 ghp_ 開頭嘅 Token" />
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="saveGistTokenBtn" class="primary small" type="button">💾 儲存到本地</button>
+              <button id="testGistTokenBtn" class="soft small" type="button">🔍 測試連線</button>
+              <button id="clearGistTokenBtn" class="small" type="button">🗑️ 清除 Token</button>
+            </div>
+            <a class="link-soft" style="margin-top:2px;font-size:13px;padding:8px 10px;" href="https://github.com/settings/tokens/new?scopes=gist&description=1210-HappyBus-Gist" target="_blank" rel="noopener">
+              30 秒去 GitHub 產生只含 gist 權限嘅 Token →
+            </a>
+            <p id="gistTokenStatus" class="status" style="margin-top:0;"></p>
+          </div>
+        </details>
+
+        <a class="link-soft" href="https://gist.github.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/edit" target="_blank" rel="noopener">
+          （備用）手動前往 GitHub Gist 編輯頁貼上 →
+        </a>
+
         <div class="row" style="margin-top:8px;">
-          <label for="masterJsonBox">即將貼上 Gist 嘅完整 JSON 內容</label>
-          <textarea id="masterJsonBox" class="out" rows="15" readonly></textarea>
+          <label for="masterJsonBox">即將寫入 Gist 嘅完整 JSON 內容</label>
+          <textarea id="masterJsonBox" class="out" rows="14" readonly></textarea>
         </div>
 
         <p class="sub" style="margin-top:10px;">
-          <strong>手機遠端更新 3 步曲：</strong><br>
+          <strong>手機遠端更新超快流程：</strong><br>
           1. （可選）按上方 <strong>「📥 載入現有 Gist」</strong> 讀取現時設定，只改你想換嗰幾項。<br>
-          2. 按 <strong>「📋 一鍵複製完整 blessing.json」</strong>。<br>
-          3. 按 <strong>「前往 GitHub Gist 編輯頁」</strong> → 全選貼上 → 按 <strong>Update</strong>！
+          2. 直接按 <strong>「🚀 一鍵直接寫入 Gist」</strong> 即完成發布（或用備用「📋 複製 JSON」手動貼上）！
         </p>
       </div>
     </div>
@@ -411,7 +516,7 @@
           <h3>💬 互動問題與快捷文字選項</h3>
           <div class="row">
             <label for="replyPromptInput">頂部互動問題／提示語（reply_prompt，留空用預設溫馨提示）</label>
-            <input id="replyPromptInput" type="text" maxlength="64" placeholder="例如：今晚想食咩呀？ ♥（留空則顯示預設提示）" />
+            <input id="replyPromptInput" type="text" maxlength="96" placeholder="例如：今晚想食咩呀？ ♥（留空則顯示預設提示）" />
           </div>
 
           <div class="row">
@@ -427,19 +532,19 @@
 
           <div id="replyOptRow1" class="row">
             <label for="replyOpt1">文字選項 1</label>
-            <input id="replyOpt1" type="text" maxlength="48" placeholder="請輸入文字選項 1" value="收到啦，好鍾意！ ♥" />
+            <input id="replyOpt1" type="text" maxlength="80" placeholder="請輸入文字選項 1" value="收到啦，好鍾意！ ♥" />
           </div>
           <div id="replyOptRow2" class="row">
             <label for="replyOpt2">文字選項 2</label>
-            <input id="replyOpt2" type="text" maxlength="48" placeholder="請輸入文字選項 2" value="掛住你呀 ♥" />
+            <input id="replyOpt2" type="text" maxlength="80" placeholder="請輸入文字選項 2" value="掛住你呀 ♥" />
           </div>
           <div id="replyOptRow3" class="row">
             <label for="replyOpt3">文字選項 3</label>
-            <input id="replyOpt3" type="text" maxlength="48" placeholder="請輸入文字選項 3" value="出緊門口／返緊屋企" />
+            <input id="replyOpt3" type="text" maxlength="80" placeholder="請輸入文字選項 3" value="出緊門口／返緊屋企" />
           </div>
           <div id="replyOptRow4" class="row">
             <label for="replyOpt4">文字選項 4</label>
-            <input id="replyOpt4" type="text" maxlength="48" placeholder="請輸入文字選項 4" value="收到，去叉電先" />
+            <input id="replyOpt4" type="text" maxlength="80" placeholder="請輸入文字選項 4" value="收到，去叉電先" />
           </div>
 
           <h3>✨ 一鍵套用常用互動範本</h3>
@@ -472,8 +577,9 @@
           <span class="sub" id="replySimInfo">目前反白：第 1 項（10秒錄音）</span>
         </div>
 
-        <div class="btns-1" style="margin-top:12px;">
-          <button id="copyMasterFromReplyBtn" class="primary" type="button">📋 一鍵複製完整 blessing.json（已同步回覆設定）</button>
+        <div class="btns" style="margin-top:12px;">
+          <button id="pushGistFromReplyBtn" class="primary" type="button">🚀 一鍵直接寫入 Gist</button>
+          <button id="copyMasterFromReplyBtn" class="soft" type="button">📋 複製完整 JSON</button>
         </div>
         <a class="link-soft" href="https://gist.github.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/edit" target="_blank" rel="noopener">
           前往 GitHub Gist 編輯頁貼上 →
@@ -577,6 +683,9 @@
         </div>
         <div class="btns">
           <button id="applyArtToGistBtn" class="primary" type="button" disabled>✓ 套用到 Gist 總控台</button>
+          <button id="saveArtPresetBtn" class="soft" type="button" disabled>💾 套用並儲存為待機模板</button>
+        </div>
+        <div class="btns-1" style="margin-top:6px;">
           <button id="copyArtBtn" type="button" disabled>只複製圖畫代碼（art.txt）</button>
         </div>
         <p id="artStatus" class="status"></p>
@@ -588,16 +697,24 @@
     </div>
   </div>
 
-  <!-- ================= TAB 3: AUDIO RECORDER & WAV CONVERTER ================= -->
+  <!-- ================= TAB 4: AUDIO RECORDER & VIDEO TO MP3/WAV CONVERTER ================= -->
   <div id="panelAudio" class="tab-panel">
     <div class="grid">
       <div class="card">
-        <h2>1. 即場錄音 或 選擇音樂／語音檔</h2>
+        <h2>1. 手機錄影抽音軌、即場錄音 或 揀音樂檔</h2>
 
-        <div class="rec-box">
+        <div>
+          <div id="videoDropzone" class="dropzone">
+            <input id="videoFileInput" type="file" accept="video/*,.mov,.mp4,.m4v" />
+            <strong>🎬 方案一（最方便）：從手機相簿揀螢幕錄影／影片自動抽聲</strong>
+            <div style="color:var(--muted);font-size:12px;margin-top:4px;">喺 YouTube / IG / 手機錄影錄低 15–60 秒影片，直接喺相簿揀片即自動抽出音軌並轉成 <strong>MP3（細檔快速）</strong> 或 WAV！</div>
+          </div>
+        </div>
+
+        <div class="rec-box" style="margin-top:12px;">
           <div class="rec-head">
-            <strong>🎙️ 方案一：用手機／電腦直接錄音（最長 20 秒）</strong>
-            <span id="recBadge" class="pill">待機中 0.0 / 20.0 秒</span>
+            <strong>🎙️ 方案二：用手機／電腦直接錄音（<span id="recMaxLabel">最長 60 秒</span>）</strong>
+            <span id="recBadge" class="pill">待機中 0.0 / 60.0 秒</span>
           </div>
           <div class="meter-track"><div id="recMeter" class="meter-bar"></div></div>
           <div class="btns" style="margin-top:2px;">
@@ -609,9 +726,9 @@
 
         <div style="margin-top:12px;">
           <div id="audioDropzone" class="dropzone">
-            <input id="audioFileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.flac" />
-            <strong>🎵 方案二：點此選擇現有語音／歌曲檔</strong>
-            <div style="color:var(--muted);font-size:12px;margin-top:4px;">支援 iPhone 語音備忘錄（.m4a）、MP3、WAV、AAC（可剪出 1–20 秒片段）</div>
+            <input id="audioFileInput" type="file" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.flac,.mp4,.mov" />
+            <strong>🎵 方案三：點此選擇「檔案」內現有語音／歌曲檔</strong>
+            <div style="color:var(--muted);font-size:12px;margin-top:4px;">支援 iPhone 語音備忘錄（.m4a）、MP3、WAV、AAC（支援裁剪至 1–60 秒 MP3 或 20 秒 WAV）</div>
           </div>
         </div>
 
@@ -629,65 +746,75 @@
           </div>
 
           <div class="row">
-            <label for="trimLen">片段長度（最長 20 秒）：<span id="trimLenVal">10.0</span> 秒</label>
-            <input id="trimLen" type="range" min="1" max="20" step="0.5" value="10" disabled />
+            <label for="trimLen">片段長度（<span id="trimLenMaxLabel">最長 60 秒</span>）：<span id="trimLenVal">15.0</span> 秒</label>
+            <input id="trimLen" type="range" min="1" max="60" step="0.5" value="15" disabled />
           </div>
 
           <div class="row-2">
             <div class="row">
-              <label for="wavRate">採樣率（單聲道 16-bit PCM）</label>
-              <select id="wavRate">
-                <option value="16000" selected>16,000 Hz（推薦：人聲清＋檔細）</option>
-                <option value="22050">22,050 Hz（音樂盒／歌曲更細膩）</option>
-                <option value="8000">8,000 Hz（超細檔案，極速下載）</option>
+              <label for="audioFormatSelect">匯出格式（v1.1.3 支援 MP3 ＋ WAV）</label>
+              <select id="audioFormatSelect">
+                <option value="mp3" selected>MP3（推薦：檔細 4 倍・最長 60 秒）</option>
+                <option value="wav">WAV（無損 PCM・最長 20 秒）</option>
               </select>
             </div>
             <div class="row">
-              <label for="wavFileName">匯出 WAV 檔名</label>
-              <input id="wavFileName" type="text" value="birthday_voice.wav" />
+              <label for="wavRate">音質與檔案大小</label>
+              <select id="wavRate">
+                <option value="22050:64" selected>22.05 kHz · 64 kbps（推薦：清又細）</option>
+                <option value="44100:96">44.1 kHz · 96 kbps（高清音樂）</option>
+                <option value="16000:48">16 kHz · 48 kbps（極速細檔）</option>
+              </select>
             </div>
           </div>
 
-          <div class="row">
-            <label for="wavRepeatSelect">套用去 Gist 時嘅重播次數（sound_repeat）</label>
-            <select id="wavRepeatSelect">
-              <option value="1" selected>1 次</option>
-              <option value="2">2 次</option>
-              <option value="3">3 次</option>
-              <option value="4">4 次</option>
-              <option value="5">5 次</option>
-            </select>
+          <div class="row-2">
+            <div class="row">
+              <label for="wavFileName">匯出檔名</label>
+              <input id="wavFileName" type="text" value="birthday_voice.mp3" />
+            </div>
+            <div class="row">
+              <label for="wavRepeatSelect">重播次數（sound_repeat）</label>
+              <select id="wavRepeatSelect">
+                <option value="1" selected>1 次</option>
+                <option value="2">2 次</option>
+                <option value="3">3 次</option>
+                <option value="4">4 次</option>
+                <option value="5">5 次</option>
+              </select>
+            </div>
           </div>
 
-          <label class="check"><input id="wavNormalize" type="checkbox" checked /> 自動放大音量（Normalize，令 Note 4 細喇叭更大聲清晰）</label>
-          <label class="check"><input id="wavFade" type="checkbox" checked /> 開頭／結尾 0.15 秒淡入淡出（避免「啪」一聲）</label>
+          <label class="check"><input id="wavNormalize" type="checkbox" checked /><span>自動放大音量（Normalize，令 Note 4 細喇叭更大聲清晰）</span></label>
+          <label class="check"><input id="wavFade" type="checkbox" checked /><span>開頭／結尾 0.15 秒淡入淡出（避免「啪」一聲）</span></label>
         </div>
       </div>
 
       <div class="card">
-        <h2>2. 試聽、下載 WAV 並套用到 Gist 總控台</h2>
+        <h2>2. 試聽、下載 MP3 / WAV 並套用到 Gist 總控台</h2>
 
         <div style="margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
-          <div style="font-size:13px;font-weight:600;">轉換後 WAV 預覽（<span id="wavInfo">尚未錄音或載入音訊</span>）</div>
+          <div style="font-size:13px;font-weight:600;">轉換後音訊預覽（<span id="wavInfo">尚未錄音或載入影片／音訊</span>）</div>
           <audio id="wavPlayer" controls playsinline></audio>
         </div>
 
         <div class="btns">
-          <button id="downloadWavBtn" class="primary" type="button" disabled>⬇ 下載 Note 4 專用 .wav</button>
+          <button id="downloadWavBtn" class="primary" type="button" disabled>⬇ 下載 Note 4 專用 .mp3</button>
           <button id="applyAudioToGistBtn" class="soft" type="button" disabled>✓ 套用網址到 Gist 總控台</button>
         </div>
 
         <a class="link-soft" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">
-          上載下載好嘅 .wav 去 GitHub bus-art 倉庫 →
+          上載下載好嘅 .mp3 / .wav 去 GitHub bus-art 倉庫 →
         </a>
 
         <p id="audioStatus" class="status"></p>
 
         <p class="sub" style="margin-top:12px;">
           <strong>使用流程：</strong><br>
-          1. 錄音或揀音樂 → 裁剪 20 秒內片段 → 試聽滿意後按 <strong>「⬇ 下載 Note 4 專用 .wav」</strong>。<br>
-          2. 按 <strong>「上載 WAV 去 GitHub bus-art 倉庫」</strong>，把剛下載嘅 <code>.wav</code> 上載並 Commit。<br>
-          3. 按 <strong>「✓ 套用網址到 Gist 總控台」</strong>，系統會自動幫你填好 <code>audio_url</code> 並跳返總控台一鍵複製完整 JSON！
+          1. 揀手機螢幕錄影／影片、即場錄音或音樂檔 → 裁剪 1–60 秒片段 → 試聽滿意後按 <strong>「⬇ 下載 Note 4 專用 .mp3」</strong>。<br>
+          2. 按 <strong>「上載去 GitHub bus-art 倉庫」</strong>，把剛下載嘅 <code>.mp3</code> 上載並 Commit。<br>
+          3. 按 <strong>「✓ 套用網址到 Gist 總控台」</strong>，系統會自動填入 <code>audio_url</code> 同全新 <code>sound_id</code>，再跳返總控台複製貼上 Gist！<br>
+          <span style="color:var(--muted);">💡 小提示：如果用 iPhone 螢幕錄影抽聲，請確保錄影時手機冇靜音，同埋唔係受版權保護會自動靜音嘅串流 App（例如 Apple Music / Netflix；YouTube 網頁版／IG／相簿影片都可以正常錄到聲）。</span>
         </p>
       </div>
     </div>
@@ -695,10 +822,12 @@
 </div>
 
 <script>
-const LIVE_GIST_RAW_URL = 'https://gist.githubusercontent.com/lblb21d-source/976a1797d9beef439c8a8d198447a3d5/raw';
+const GIST_ID = '976a1797d9beef439c8a8d198447a3d5';
+const LIVE_GIST_RAW_URL = `https://gist.githubusercontent.com/lblb21d-source/${GIST_ID}/raw`;
 const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/lblb21d-source/bus-art/main/';
 const STORAGE_KEY = 'happybus1210_gist_studio_v4';
 const LEGACY_STORAGE_KEY = 'transitink_gist_studio_v3';
+const GIST_TOKEN_STORAGE_KEY = 'happybus1210_gh_gist_token_v1';
 const ORIG_BUS_TINK1 = 'TINK1:VElOS8gAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////8AAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAf///////////////////////gAAAAAAAAf///////////////////////+AAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAABwAAAAANhwAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAH8YAAAAAAAAAAAAAAAAAAAAAP//xgAAAAB/OAAAAAAAAAAAAAAAAAAAAAH//+cAAAAAPjAP///AH///gD///wB///4D/k/zAAAAABwwEAAAICAAAEBAAACAgAABA/wH8wAAAAAIMCAAABBAAAAggAAAQQAAAIP8B/MAAAAAADAgAAAQQAAAIIAAAEEAAACD/g/zAAAAAAAwIAAAEEAAACCAAABBAAAAg/8f8wAAAAAAMCAAABBAAAAggAAAQQAAAIP/v/MAAAAAADAgAAAQQAAAIIAAAEEAAACD///zAAAAAAAwIAAAEEAAACCAAABBAAAAgf//4wAAAAAAMCAAABBAAAAggAAAQQAAAID//8MAAAAAADAgAAAQQA2AIIAAAEEAAACAAAADAAAAAAAwIAAAEEAfwCCAAABBAAAAgAAAAwAAAAAAMCAAABBAH8AggAAAQQAAAIH//+MAAAAAADAgAAAQQA+AIIAAAEEAAACDAAAzAAAAAIAwIAAAEEAHACCAAABBAAAAggAAEwAAAADAMCAAABBAAgAggAAAQQAAAIIAABMAAAAAwDAgAAAQQAAAIIAAAEEAAACCAAATAAAAAIAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAgAAAQQAAAIIAAAEEAAACCAAATAAAAAAAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAQAAAgIAAAQEAAAICAAAEDAAAzAAAAAAAwD///wB///4A///8Af//+Af//4wAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAA//////////////////////////wAAAAAAP/////////////////////////8AAfwAAD//////////////////////////AAb7AAAwAAAAAAAAAAAAAAAAAAAAAAAAAwALBoAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAHAHAAD//////////////////////////ADAAYAAwAAAAAAAAAAAAAAAAAAAAAAAAAwBQAFAAMAAAAAAAAAAAAAAAAAAAAAAAAAMEYAAwADAAAAAAAAAAAAAAAAAAAAAAAAADDqDYKAAwAAAAAAAAAAAAAAAAH///gH//ww7B/BgAMA////AH///4A///wDACAMCAACMOwfwYADAQAAAICAAABAQAACAgAgBBAAAT/sD4GAAwIAAABBAAAAIIAAAQJ/L+QQAAEw7AcBgAMCAAAAQQAAACCAAAECQSgkEAABMOwCAYADAgAAAEEAAAAggAABAkEoJBAAATDqAAKAAwIAAABBAAAAIIAAAQJBKCQQAAEw5gADAAMCAAAAQQAAACCAAAECQSgkEAABMEUABQADAgAAAEEAAAAggAABAkEoJBAAATADAAYAAwIAAABBAAAAIIAAAQJBKCQQAAEwAcAcAAMCAAAAQQAAACCAAAECQSgkEAABMACwaAADAgAAAEEAAAAggAABAkEoJBAAATAAb7AAAwIAAABBAAAAIIAAAQJBKCQQAAEwAB/AAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAkEoJBAAATAABgAAAwIAAABBAAAAIIAAAQJBKCQQAAEwAAYAAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAn8v5BAAATAABgAAAwIAAABBAAAAIIAAAQIAIAQQAAEwAAYAAAMBAAAAgIAAAEBAAAICACAECAACMAAGAAADAP///wB///+AP//8AgAgBAf//DAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAAAwAAYAAAMAAAAAAAAAAAAAAAACACAEAAAAMAAGAAADAAAAAAAAAAAAAAAAAgAgBAAABDAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAB8wAAYAAAMAAAAAAAAAAAAAAAACACAEAAAfMAAGAAADAAAAAAAAAAAAAAAAAgAgAAAAO7AABgAAAwAAAAAAAAAAAAAAAAIAIAAAAB8wAAYAAAMAAAAAgAAAAAAAAAACACAIAAAfMAAGAAADAAAAD/gAAAAAAAAAAgAg/4AABDAABgAAAwAAAD/+AAAAAAAAAAIAA//gAAAwAAYAAAOAAAB//wAAAAAAAAACAAf/8AAB/AAGAAABgAAA//+AAAAAAAAAAgAP//gAAfwABgAAAcAAAf9/wAAAAAAAAAMAH/f8AAH8AAYAAADgAAH4D8AAAAAAAAAB/h+A/AAB/AAGAAAAcAAD8AfgAAAAAAAAAAA/AH4AA4AABgAAADwAA+AD4AAAAAAAAAAAPgA+AA8AAAYAAAAf/+Pgg+P//////////j4IPj/+AAAGAAAAB//j4cPj//////////4+HD4/+AAABgAAAAAAB8Ph8AAAAAAAAAAAfD4fAAAAAAYAAAAAAAPhw+AAAAAAAAAAAD4cPgAAAAAGAAAAAAAD4IPgAAAAAAAAAAA+CD4AAAAABgAAAAAAA+AD4AAAAAAAAAAAPgA+AAAAAAYAAAAAAAPwB+AAAAAAAAAAAD8AfgAAAAAGAAAAAAAB+A/AAAAAAAAAAAAfgPwAAAAABgAAAAAAAf9/wAAAAAAAAAAAH/f8AAAAAAYAAAAAAAD//4AAAAAAAAAAAA//+AAAAAAGAAAAAAAAf/8AAAAAAAAAAAAH//AAAAAABgAAAAAAAD/+AAAAAAAAAAAAA//gAAAAAAYAAAAAAAAP+AAAAAAAAAAAAAD/gAAAAAAGAAAAAAAAAIAAAAAAAAAAAAAACAAAAAAABgAP////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8AD/wAP/AA/8AD/wAP/AA/8AD/wAP/AA=';
 
 // ================= TABS =================
@@ -780,6 +909,9 @@ const gistAudioUrlInput = document.getElementById('gistAudioUrlInput');
 const soundNotesRow = document.getElementById('soundNotesRow');
 const soundNotesInput = document.getElementById('soundNotesInput');
 const soundDetailWrap = document.getElementById('soundDetailWrap');
+const soundTriggerSelect = document.getElementById('soundTriggerSelect');
+const soundTimeRow = document.getElementById('soundTimeRow');
+const soundTimeInput = document.getElementById('soundTimeInput');
 const volOverride = document.getElementById('volOverride');
 const gistVolRange = document.getElementById('gistVolRange');
 const gistVolVal = document.getElementById('gistVolVal');
@@ -796,6 +928,10 @@ const wakeDurInput = document.getElementById('wakeDurInput');
 const dailySyncMode = document.getElementById('dailySyncMode');
 const dailySyncTimeWrap = document.getElementById('dailySyncTimeWrap');
 const dailySyncTimeInput = document.getElementById('dailySyncTimeInput');
+const dailySyncTimeInput2 = document.getElementById('dailySyncTimeInput2');
+const dailySyncTimeInput3 = document.getElementById('dailySyncTimeInput3');
+const dailySyncTimeInput4 = document.getElementById('dailySyncTimeInput4');
+const dailySyncTimeInputs = [dailySyncTimeInput, dailySyncTimeInput2, dailySyncTimeInput3, dailySyncTimeInput4];
 const otaTargetInput = document.getElementById('otaTargetInput');
 const replyEnabledChk = document.getElementById('replyEnabledChk');
 const replyDisabledNotice = document.getElementById('replyDisabledNotice');
@@ -821,11 +957,20 @@ const replySimControls = document.getElementById('replySimControls');
 const replySimUpBtn = document.getElementById('replySimUpBtn');
 const replySimDownBtn = document.getElementById('replySimDownBtn');
 const replySimInfo = document.getElementById('replySimInfo');
+const pushGistFromReplyBtn = document.getElementById('pushGistFromReplyBtn');
 const copyMasterFromReplyBtn = document.getElementById('copyMasterFromReplyBtn');
 const replyCopyStatus = document.getElementById('replyCopyStatus');
 const jsonSizeBadge = document.getElementById('jsonSizeBadge');
 const gistSummary = document.getElementById('gistSummary');
+const pushGistBtn = document.getElementById('pushGistBtn');
 const copyMasterJsonBtn = document.getElementById('copyMasterJsonBtn');
+const gistTokenDrawer = document.getElementById('gistTokenDrawer');
+const gistTokenPill = document.getElementById('gistTokenPill');
+const gistTokenInput = document.getElementById('gistTokenInput');
+const saveGistTokenBtn = document.getElementById('saveGistTokenBtn');
+const testGistTokenBtn = document.getElementById('testGistTokenBtn');
+const clearGistTokenBtn = document.getElementById('clearGistTokenBtn');
+const gistTokenStatus = document.getElementById('gistTokenStatus');
 const masterStatus = document.getElementById('masterStatus');
 const masterJsonBox = document.getElementById('masterJsonBox');
 
@@ -846,6 +991,9 @@ function syncMasterVisibility() {
   soundWavRow.classList.toggle('hidden', sm !== 'wav');
   soundNotesRow.classList.toggle('hidden', sm !== 'notes');
   soundDetailWrap.classList.toggle('hidden', sm === 'none');
+  if (soundTimeRow) {
+    soundTimeRow.classList.toggle('hidden', soundTriggerSelect.value === 'sleep');
+  }
   gistVolRange.disabled = !volOverride.checked;
   gistVolVal.textContent = gistVolRange.value;
 
@@ -915,6 +1063,11 @@ function buildMasterPayload() {
     if (sid) {
       payload.sound_id = sid;
     }
+    const trig = soundTriggerSelect.value || 'sleep';
+    if (trig === 'scheduled' || trig === 'both') {
+      payload.sound_trigger = trig;
+      payload.sound_time = soundTimeInput.value || '08:00';
+    }
   }
 
   // NFC
@@ -941,10 +1094,14 @@ function buildMasterPayload() {
     }
   }
 
-  // Remote Daily Fixed Silent Sync Time
+  // Remote Daily Fixed Silent Sync Times (1..4 slots)
   if (dailySyncMode.value === 'on') {
+    const syncTimes = collectDailySyncTimes();
     payload.daily_sync_enabled = true;
-    payload.daily_sync_time = dailySyncTimeInput.value || '00:00';
+    payload.daily_sync_time = syncTimes[0];
+    if (syncTimes.length > 1) {
+      payload.daily_sync_times = syncTimes;
+    }
   } else if (dailySyncMode.value === 'off') {
     payload.daily_sync_enabled = false;
   }
@@ -992,6 +1149,8 @@ function saveDraftState() {
       vol: gistVolRange.value,
       repeat: gistRepeatSelect.value,
       soundId: gistSoundIdInput.value,
+      soundTrigger: soundTriggerSelect.value,
+      soundTime: soundTimeInput.value,
       nfcUrl: gistNfcUrlInput.value,
       wakeMode: wakeMode.value,
       wakeStart: wakeStartInput.value,
@@ -999,6 +1158,7 @@ function saveDraftState() {
       wakeDur: wakeDurInput.value,
       dailySyncMode: dailySyncMode.value,
       dailySyncTime: dailySyncTimeInput.value,
+      dailySyncTimes: dailySyncTimeInputs.map(i => i.value || ''),
       otaTarget: otaTargetInput.value,
       replyEnabled: replyEnabledChk.checked,
       replyPrompt: replyPromptInput.value,
@@ -1028,13 +1188,19 @@ function restoreDraftState() {
     if (s.vol !== undefined) gistVolRange.value = s.vol;
     if (s.repeat !== undefined) gistRepeatSelect.value = s.repeat;
     if (s.soundId !== undefined) gistSoundIdInput.value = s.soundId;
+    if (s.soundTrigger) soundTriggerSelect.value = s.soundTrigger;
+    if (s.soundTime) soundTimeInput.value = s.soundTime;
     if (s.nfcUrl !== undefined) gistNfcUrlInput.value = s.nfcUrl;
     if (s.wakeMode) wakeMode.value = s.wakeMode;
     if (s.wakeStart) wakeStartInput.value = s.wakeStart;
     if (s.wakeEnd) wakeEndInput.value = s.wakeEnd;
     if (s.wakeDur !== undefined) wakeDurInput.value = s.wakeDur;
     if (s.dailySyncMode) dailySyncMode.value = s.dailySyncMode;
-    if (s.dailySyncTime) dailySyncTimeInput.value = s.dailySyncTime;
+    if (Array.isArray(s.dailySyncTimes) && s.dailySyncTimes.length) {
+      applyDailySyncTimesToInputs(s.dailySyncTimes);
+    } else if (s.dailySyncTime) {
+      applyDailySyncTimesToInputs([s.dailySyncTime]);
+    }
     if (s.otaTarget !== undefined) otaTargetInput.value = s.otaTarget;
     if (typeof s.replyEnabled === 'boolean') replyEnabledChk.checked = s.replyEnabled;
     if (s.replyPrompt !== undefined) replyPromptInput.value = s.replyPrompt;
@@ -1081,9 +1247,19 @@ function rebuildMasterJson() {
 
   let soundDesc = '沿用機身預設';
   if (payload.sound === 'none') soundDesc = '遠端靜音';
-  else if (payload.audio_url) soundDesc = `雲端 WAV${payload.sound_repeat ? ` ×${payload.sound_repeat}` : ''}`;
+  else if (payload.audio_url) {
+    const isMp3 = /\.mp3(\?|$)/i.test(payload.audio_url);
+    soundDesc = `雲端 ${isMp3 ? 'MP3' : 'MP3/WAV'}${payload.sound_repeat ? ` ×${payload.sound_repeat}` : ''}`;
+  }
   else if (payload.sound) soundDesc = `${payload.sound}${payload.sound_repeat ? ` ×${payload.sound_repeat}` : ''}`;
   if (payload.volume) soundDesc += `（${payload.volume}%）`;
+  if (payload.sound !== 'none') {
+    if (payload.sound_trigger === 'scheduled') {
+      soundDesc += ` · ⏰ ${payload.sound_time || '08:00'} 準時播`;
+    } else if (payload.sound_trigger === 'both') {
+      soundDesc += ` · ✨ 待機或 ${payload.sound_time || '08:00'} 播`;
+    }
+  }
 
   const nfcDesc = payload.nfc_url ? payload.nfc_url : '沿用機身預設';
 
@@ -1096,7 +1272,10 @@ function rebuildMasterJson() {
 
   let syncDesc = '保留機身原有設定';
   if (payload.daily_sync_enabled === true) {
-    syncDesc = `每日 ${payload.daily_sync_time || '00:00'} 靜音同步`;
+    const timesList = Array.isArray(payload.daily_sync_times) && payload.daily_sync_times.length
+      ? payload.daily_sync_times
+      : [payload.daily_sync_time || '00:00'];
+    syncDesc = `每日 ${timesList.join('、')} 靜音同步`;
   } else if (payload.daily_sync_enabled === false) {
     syncDesc = '關閉每日固定同步';
   }
@@ -1351,6 +1530,204 @@ replySimDownBtn.addEventListener('click', () => {
   replyPreviewSelected = (replyPreviewSelected + 1) % total;
   renderReplyPreview();
 });
+function collectDailySyncTimes() {
+  const seen = new Set();
+  const list = [];
+  for (const inp of dailySyncTimeInputs) {
+    const v = (inp?.value || '').trim();
+    if (/^\d{2}:\d{2}$/.test(v) && !seen.has(v)) {
+      seen.add(v);
+      list.push(v);
+    }
+  }
+  list.sort();
+  return list.length ? list : ['00:00'];
+}
+
+function applyDailySyncTimesToInputs(times) {
+  const clean = [];
+  if (Array.isArray(times)) {
+    for (const t of times) {
+      const s = String(t || '').trim();
+      if (/^\d{2}:\d{2}$/.test(s) && !clean.includes(s) && clean.length < 4) {
+        clean.push(s);
+      }
+    }
+  }
+  dailySyncTimeInputs.forEach((inp, idx) => {
+    if (!inp) return;
+    inp.value = clean[idx] || (idx === 0 ? '00:00' : '');
+  });
+}
+
+window.clearSyncSlot = function(slotNum) {
+  const inp = dailySyncTimeInputs[slotNum - 1];
+  if (inp) {
+    inp.value = '';
+    rebuildMasterJson();
+  }
+};
+
+function getSavedGistToken() {
+  try { return (localStorage.getItem(GIST_TOKEN_STORAGE_KEY) || '').trim(); } catch { return ''; }
+}
+
+function refreshGistTokenUi() {
+  const tok = getSavedGistToken();
+  if (tok) {
+    gistTokenPill.className = 'pill ok';
+    gistTokenPill.textContent = `已儲存（${tok.slice(0, 6)}…）`;
+    gistTokenInput.placeholder = '已安全儲存本地 Token（重新輸入即可覆蓋）';
+  } else {
+    gistTokenPill.className = 'pill';
+    gistTokenPill.textContent = '未設定';
+    gistTokenInput.placeholder = '貼上 ghp_ 開頭嘅 Token';
+  }
+}
+
+async function fetchGistMetadataWithToken(token) {
+  const resp = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+    method: 'GET',
+    headers: {
+      'Accept': 'application/vnd.github+json',
+      'Authorization': `Bearer ${token}`
+    },
+    cache: 'no-store'
+  });
+  if (resp.status === 401) throw new Error('Token 無效或已過期（HTTP 401）');
+  if (resp.status === 403) throw new Error('Token 權限不足，請確認已勾選 gist 權限（HTTP 403）');
+  if (resp.status === 404) throw new Error('找不到此 Gist 或此 Token 無權存取（HTTP 404）');
+  if (!resp.ok) throw new Error(`GitHub API 錯誤 HTTP ${resp.status}`);
+  return await resp.json();
+}
+
+async function pushMasterJsonToGist(statusEl) {
+  rebuildMasterJson();
+  const jsonText = masterJsonBox.value;
+  const byteLen = new TextEncoder().encode(jsonText).length;
+  if (byteLen > 24576) {
+    statusEl.className = 'status err';
+    statusEl.textContent = '⚠ JSON 超過 24576 bytes 上限，請先精簡內容或改用 art_url 外鏈！';
+    return;
+  }
+
+  let token = getSavedGistToken();
+  if (!token && gistTokenInput && gistTokenInput.value.trim()) {
+    token = gistTokenInput.value.trim();
+    try { localStorage.setItem(GIST_TOKEN_STORAGE_KEY, token); } catch {}
+    gistTokenInput.value = '';
+    refreshGistTokenUi();
+  }
+  if (!token) {
+    switchTab('gist');
+    if (gistTokenDrawer) gistTokenDrawer.open = true;
+    statusEl.className = 'status err';
+    statusEl.textContent = '請先展開下方「🔑 一鍵直寫 Gist 設定」，貼上一次你嘅 GitHub gist Token（只會存喺本機瀏覽器）！';
+    if (gistTokenInput) gistTokenInput.focus();
+    return;
+  }
+
+  pushGistBtn.disabled = true;
+  if (pushGistFromReplyBtn) pushGistFromReplyBtn.disabled = true;
+  statusEl.className = 'status';
+  statusEl.textContent = '🚀 正在直接寫入 GitHub Gist…';
+
+  try {
+    const meta = await fetchGistMetadataWithToken(token);
+    const filenames = Object.keys(meta.files || {});
+    const targetFile = filenames.length ? filenames[0] : 'blessing.json';
+
+    const patchResp = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+      method: 'PATCH',
+      headers: {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        files: {
+          [targetFile]: { content: jsonText }
+        }
+      })
+    });
+    if (patchResp.status === 401) throw new Error('Token 無效或已過期（HTTP 401）');
+    if (patchResp.status === 403 || patchResp.status === 404) {
+      throw new Error('此 Token 冇寫入此 Gist 嘅權限，請確認產生 Classic Token 時已勾選 gist 權限');
+    }
+    if (!patchResp.ok) {
+      let msg = `HTTP ${patchResp.status}`;
+      try { const j = await patchResp.json(); if (j?.message) msg += ` ${j.message}`; } catch {}
+      throw new Error(msg);
+    }
+
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const ts = `${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+    statusEl.className = 'status ok';
+    statusEl.textContent = `✅ 已於 ${ts} 直接寫入 GitHub Gist（${targetFile}，${byteLen} bytes）！部機下次休眠或同步就會自動套用。`;
+  } catch (err) {
+    statusEl.className = 'status err';
+    statusEl.textContent = `寫入 Gist 失敗：${err.message || err}`;
+  } finally {
+    pushGistBtn.disabled = false;
+    if (pushGistFromReplyBtn) pushGistFromReplyBtn.disabled = false;
+  }
+}
+
+saveGistTokenBtn.addEventListener('click', () => {
+  const val = (gistTokenInput.value || '').trim();
+  if (!val) {
+    gistTokenStatus.className = 'status err';
+    gistTokenStatus.textContent = '請先貼上 GitHub Token。';
+    return;
+  }
+  try {
+    localStorage.setItem(GIST_TOKEN_STORAGE_KEY, val);
+    gistTokenInput.value = '';
+    refreshGistTokenUi();
+    gistTokenStatus.className = 'status ok';
+    gistTokenStatus.textContent = '✓ 已安全儲存到本機瀏覽器！可以按「🔍 測試連線」或直接按「🚀 一鍵直接寫入 Gist」。';
+  } catch (err) {
+    gistTokenStatus.className = 'status err';
+    gistTokenStatus.textContent = `儲存失敗（請確認非無痕模式）：${err.message || err}`;
+  }
+});
+
+testGistTokenBtn.addEventListener('click', async () => {
+  const tok = (gistTokenInput.value || '').trim() || getSavedGistToken();
+  if (!tok) {
+    gistTokenStatus.className = 'status err';
+    gistTokenStatus.textContent = '尚未輸入或儲存 GitHub Token。';
+    return;
+  }
+  gistTokenStatus.className = 'status';
+  gistTokenStatus.textContent = '正在連線驗證 GitHub Gist…';
+  try {
+    const meta = await fetchGistMetadataWithToken(tok);
+    const fname = Object.keys(meta.files || {})[0] || 'blessing.json';
+    const owner = meta.owner?.login || '未知帳號';
+    gistTokenStatus.className = 'status ok';
+    gistTokenStatus.textContent = `✅ 連線成功！帳號：${owner} · 目標檔案：${fname}`;
+  } catch (err) {
+    gistTokenStatus.className = 'status err';
+    gistTokenStatus.textContent = `連線測試失敗：${err.message || err}`;
+  }
+});
+
+clearGistTokenBtn.addEventListener('click', () => {
+  try { localStorage.removeItem(GIST_TOKEN_STORAGE_KEY); } catch {}
+  gistTokenInput.value = '';
+  refreshGistTokenUi();
+  gistTokenStatus.className = 'status ok';
+  gistTokenStatus.textContent = '✓ 已清除本機儲存嘅 Token。';
+});
+
+pushGistBtn.addEventListener('click', () => pushMasterJsonToGist(masterStatus));
+if (pushGistFromReplyBtn) {
+  pushGistFromReplyBtn.addEventListener('click', () => pushMasterJsonToGist(replyCopyStatus));
+}
+refreshGistTokenUi();
+
 copyMasterFromReplyBtn.addEventListener('click', () => {
   rebuildMasterJson();
   copyToClipboard(masterJsonBox.value, null, replyCopyStatus, '完整 blessing.json（含回覆頁設定）');
@@ -1359,9 +1736,10 @@ copyMasterFromReplyBtn.addEventListener('click', () => {
 [
   useLocalBlessingChk, routeInput, titleInput, msgInput, sigInput, artSource, artUrlInput,
   soundMode, soundBuiltinSelect, gistAudioUrlInput, soundNotesInput,
+  soundTriggerSelect, soundTimeInput,
   volOverride, gistVolRange, gistRepeatSelect, gistSoundIdInput,
   gistNfcUrlInput, wakeMode, wakeStartInput, wakeEndInput, wakeDurInput,
-  dailySyncMode, dailySyncTimeInput, otaTargetInput,
+  dailySyncMode, ...dailySyncTimeInputs, otaTargetInput,
   replyEnabledChk, replyPromptInput, replyCountSelect, ...replyOptInputs
 ].forEach(el => {
   el.addEventListener('input', () => { rebuildMasterJson(); renderAll(); });
@@ -1448,6 +1826,14 @@ fetchLiveGistBtn.addEventListener('click', async () => {
     const rep = Number(obj.sound_repeat ?? obj.repeat ?? 0);
     gistRepeatSelect.value = (rep >= 1 && rep <= 5) ? String(rep) : '0';
     gistSoundIdInput.value = obj.sound_id || '';
+    const rawTrig = String(obj.sound_trigger || obj.audio_trigger || 'sleep').trim().toLowerCase();
+    soundTriggerSelect.value = (rawTrig === 'scheduled' || rawTrig === 'time' || rawTrig === 'clock')
+      ? 'scheduled'
+      : ((rawTrig === 'both' || rawTrig === 'any') ? 'both' : 'sleep');
+    const rawSoundTime = obj.sound_time || obj.audio_time;
+    if (typeof rawSoundTime === 'string' && /^\d{2}:\d{2}$/.test(rawSoundTime.trim())) {
+      soundTimeInput.value = rawSoundTime.trim();
+    }
     gistNfcUrlInput.value = obj.nfc_url || obj.nfc || '';
 
     if (typeof obj.wake_enabled === 'boolean') {
@@ -1464,8 +1850,17 @@ fetchLiveGistBtn.addEventListener('click', async () => {
     } else {
       dailySyncMode.value = 'keep';
     }
+    const syncListRaw = obj.daily_sync_times || obj.sync_times;
     const syncTimeStr = obj.daily_sync_time || obj.sync_time;
-    if (typeof syncTimeStr === 'string') dailySyncTimeInput.value = syncTimeStr;
+    if (Array.isArray(syncListRaw) && syncListRaw.length) {
+      applyDailySyncTimesToInputs(syncListRaw);
+    } else if (typeof syncListRaw === 'string' && syncListRaw.trim()) {
+      applyDailySyncTimesToInputs(syncListRaw.split(','));
+    } else if (typeof syncTimeStr === 'string') {
+      applyDailySyncTimesToInputs([syncTimeStr]);
+    } else {
+      applyDailySyncTimesToInputs(['00:00']);
+    }
     otaTargetInput.value = obj.ota_target || obj.ota_version || '';
     const rEnabledFlag = obj.reply_enabled ?? obj.reply_wake_enabled;
     replyEnabledChk.checked = (rEnabledFlag === undefined) ? true : (rEnabledFlag === true || rEnabledFlag === 1 || String(rEnabledFlag).toLowerCase() === 'true');
@@ -1508,13 +1903,15 @@ resetGistBtn.addEventListener('click', () => {
   gistRepeatSelect.value = '1';
   if (typeof wavRepeatSelect !== 'undefined' && wavRepeatSelect) wavRepeatSelect.value = '1';
   gistSoundIdInput.value = '';
+  soundTriggerSelect.value = 'sleep';
+  soundTimeInput.value = '08:00';
   gistNfcUrlInput.value = '';
   wakeMode.value = 'keep';
   wakeStartInput.value = '08:00';
   wakeEndInput.value = '09:00';
   wakeDurInput.value = '';
   dailySyncMode.value = 'keep';
-  dailySyncTimeInput.value = '00:00';
+  applyDailySyncTimesToInputs(['00:00']);
   otaTargetInput.value = '';
   replyEnabledChk.checked = true;
   replyPromptInput.value = '';
@@ -1558,6 +1955,7 @@ const invert = document.getElementById('invert');
 const previewCanvas = document.getElementById('previewCanvas');
 const ctx = previewCanvas.getContext('2d');
 const applyArtToGistBtn = document.getElementById('applyArtToGistBtn');
+const saveArtPresetBtn = document.getElementById('saveArtPresetBtn');
 const copyArtBtn = document.getElementById('copyArtBtn');
 const outputBox = document.getElementById('outputBox');
 const sizeInfo = document.getElementById('sizeInfo');
@@ -1842,7 +2240,30 @@ function renderAll() {
     sizeInfo.textContent = `${res.w}×${res.h} · ${res.rawBytes} bytes（編碼 ${res.code.length} 字元）`;
     copyArtBtn.disabled = false;
     applyArtToGistBtn.disabled = false;
+    saveArtPresetBtn.disabled = false;
     if (artSource.value === 'custom_b64') rebuildMasterJson();
+  } else if (latestArtCode && latestArtCode.startsWith('TINK1:')) {
+    const decoded = decodeTink1(latestArtCode);
+    if (decoded) {
+      const drawX = decoded.w > 210 ? 12 : 14;
+      const drawY = 44;
+      const imgData = ctx.createImageData(decoded.w, decoded.h);
+      const d = imgData.data;
+      for (let i = 0; i < decoded.w * decoded.h; i++) {
+        const dark = decoded.bits[i] === 1;
+        const p = i * 4;
+        d[p]     = dark ? 0x16 : 0xf6;
+        d[p + 1] = dark ? 0x16 : 0xf6;
+        d[p + 2] = dark ? 0x16 : 0xf4;
+        d[p + 3] = 0xff;
+      }
+      ctx.putImageData(imgData, drawX, drawY);
+      outputBox.value = latestArtCode;
+      sizeInfo.textContent = `${decoded.w}×${decoded.h}（已載入儲存圖畫 · ${latestArtCode.length} 字元）`;
+      copyArtBtn.disabled = false;
+      applyArtToGistBtn.disabled = false;
+      saveArtPresetBtn.disabled = false;
+    }
   } else {
     ctx.strokeStyle = '#9aa5b4'; ctx.setLineDash([4, 3]);
     ctx.strokeRect(box.x + 0.5, box.y + 0.5, box.w - 1, box.h - 1);
@@ -1916,15 +2337,29 @@ applyArtToGistBtn.addEventListener('click', () => {
   masterStatus.className = 'status ok';
   masterStatus.textContent = '✓ 已將自訂圖片整合入下方 blessing.json，可直接一鍵複製！';
 });
+saveArtPresetBtn.addEventListener('click', () => {
+  if (!latestArtCode) return;
+  artSource.value = 'custom_b64';
+  rebuildMasterJson();
+  const defaultName = (titleInput.value || routeInput.value || '自訂待機頁').trim();
+  const entered = window.prompt('輸入待機頁面模板名稱：', defaultName);
+  if (entered === null) return;
+  const finalName = entered.trim() || defaultName;
+  saveCurrentAsStandbyPreset(finalName);
+  switchTab('gist');
+  if (presetDrawer) presetDrawer.open = true;
+});
 
-// ================= TAB 3: AUDIO RECORDER & WAV CONVERTER =================
-const MAX_CLIP_SECONDS = 20;
+// ================= TAB 4: AUDIO RECORDER & VIDEO TO MP3/WAV CONVERTER =================
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 
 const recStartBtn = document.getElementById('recStartBtn');
 const recStopBtn = document.getElementById('recStopBtn');
 const recBadge = document.getElementById('recBadge');
+const recMaxLabel = document.getElementById('recMaxLabel');
 const recMeter = document.getElementById('recMeter');
+const videoDropzone = document.getElementById('videoDropzone');
+const videoFileInput = document.getElementById('videoFileInput');
 const audioDropzone = document.getElementById('audioDropzone');
 const audioFileInput = document.getElementById('audioFileInput');
 const audioLoadStatus = document.getElementById('audioLoadStatus');
@@ -1934,6 +2369,8 @@ const trimStart = document.getElementById('trimStart');
 const trimStartVal = document.getElementById('trimStartVal');
 const trimLen = document.getElementById('trimLen');
 const trimLenVal = document.getElementById('trimLenVal');
+const trimLenMaxLabel = document.getElementById('trimLenMaxLabel');
+const audioFormatSelect = document.getElementById('audioFormatSelect');
 const wavRate = document.getElementById('wavRate');
 const wavFileName = document.getElementById('wavFileName');
 const wavRepeatSelect = document.getElementById('wavRepeatSelect');
@@ -1949,27 +2386,133 @@ let sourceMono = null;
 let sourceSampleRate = 16000;
 let latestWavBlob = null;
 let latestWavUrl = null;
+let latestOutputExt = 'mp3';
+let rebuildAudioTimer = null;
+let audioEncodeGen = 0;
+let lameJsPromise = null;
 
 let recStream = null, recCtx = null, recSource = null, recProc = null;
 let recChunks = [], recSampleRate = 48000, recSamplesCount = 0, recActive = false;
+
+function getSelectedFormat() {
+  return audioFormatSelect && audioFormatSelect.value === 'wav' ? 'wav' : 'mp3';
+}
+
+function getMaxClipSeconds() {
+  return getSelectedFormat() === 'mp3' ? 60 : 20;
+}
 
 function setAudioLoadStatus(msg, isErr) {
   audioLoadStatus.textContent = msg;
   audioLoadStatus.className = isErr ? 'status err' : 'status ok';
 }
 
-function sanitizeWavFilename(name) {
-  let clean = (name || 'birthday_voice.wav').trim().replace(/[^a-zA-Z0-9._-]+/g, '_');
-  if (!clean.toLowerCase().endsWith('.wav')) clean += '.wav';
-  return clean;
+function sanitizeAudioFilename(name, forcedExt) {
+  const ext = forcedExt || getSelectedFormat();
+  let clean = (name || `birthday_voice.${ext}`).trim().replace(/[^a-zA-Z0-9._-]+/g, '_');
+  clean = clean.replace(/\.(mp3|wav)$/i, '');
+  if (!clean) clean = 'birthday_voice';
+  return `${clean}.${ext}`;
+}
+
+function syncAudioFormatUi() {
+  const fmt = getSelectedFormat();
+  const maxSec = getMaxClipSeconds();
+  if (recMaxLabel) recMaxLabel.textContent = `最長 ${maxSec} 秒`;
+  if (trimLenMaxLabel) trimLenMaxLabel.textContent = `最長 ${maxSec} 秒`;
+  if (!recActive && recSamplesCount === 0) {
+    recBadge.textContent = `待機中 0.0 / ${maxSec.toFixed(1)} 秒`;
+  }
+  wavFileName.value = sanitizeAudioFilename(wavFileName.value, fmt);
+  downloadWavBtn.textContent = `⬇ 下載 Note 4 專用 .${fmt}`;
+
+  if (fmt === 'mp3') {
+    wavRate.innerHTML = [
+      '<option value="22050:64" selected>22.05 kHz · 64 kbps（推薦：清又細，60秒約 480 KB）</option>',
+      '<option value="44100:96">44.1 kHz · 96 kbps（高清音樂，60秒約 720 KB）</option>',
+      '<option value="16000:48">16 kHz · 48 kbps（極速細檔，60秒約 360 KB）</option>'
+    ].join('');
+  } else {
+    wavRate.innerHTML = [
+      '<option value="16000:0" selected>16,000 Hz（推薦：人聲清＋檔細）</option>',
+      '<option value="22050:0">22,050 Hz（音樂盒／歌曲更細膩）</option>',
+      '<option value="8000:0">8,000 Hz（超細檔案，極速下載）</option>'
+    ].join('');
+  }
+
+  if (sourceMono) {
+    const totalSec = sourceMono.length / sourceSampleRate;
+    const maxLen = Math.min(maxSec, Math.max(0.5, totalSec));
+    trimLen.max = String(Number(maxLen.toFixed(1)));
+    if (Number(trimLen.value) > maxLen) {
+      trimLen.value = String(Number(maxLen.toFixed(1)));
+    }
+  } else {
+    trimLen.max = String(maxSec);
+    if (Number(trimLen.value) > maxSec) trimLen.value = String(maxSec);
+  }
+}
+
+function loadScriptWithTimeout(src, timeoutMs = 8000) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      s.remove();
+      reject(new Error('timeout'));
+    }, timeoutMs);
+    s.src = src;
+    s.async = true;
+    s.onload = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve();
+    };
+    s.onerror = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      s.remove();
+      reject(new Error('load failed'));
+    };
+    document.head.appendChild(s);
+  });
+}
+
+function ensureLameJsLoaded() {
+  if (window.lamejs && typeof window.lamejs.Mp3Encoder === 'function') {
+    return Promise.resolve(true);
+  }
+  if (lameJsPromise) return lameJsPromise;
+  lameJsPromise = (async () => {
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js',
+      'https://unpkg.com/lamejs@1.2.1/lame.min.js'
+    ];
+    for (const url of urls) {
+      try {
+        await loadScriptWithTimeout(url, 8000);
+        if (window.lamejs && typeof window.lamejs.Mp3Encoder === 'function') {
+          return true;
+        }
+      } catch {}
+    }
+    lameJsPromise = null;
+    return false;
+  })();
+  return lameJsPromise;
 }
 
 async function startRecording() {
   if (recActive) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    setAudioLoadStatus('此瀏覽器不支援直接錄音（請用 HTTPS 網址喺 Safari / Chrome 開啟，或改用下方選檔功能）。', true);
+    setAudioLoadStatus('此瀏覽器不支援直接錄音（請用 HTTPS 網址喺 Safari / Chrome 開啟，或改用上方揀片／揀檔功能）。', true);
     return;
   }
+  const maxSec = getMaxClipSeconds();
   try {
     setAudioLoadStatus('正在請求咪高峰權限…', false);
     recStream = await navigator.mediaDevices.getUserMedia({
@@ -2001,8 +2544,8 @@ async function startRecording() {
       recMeter.style.width = `${Math.min(100, Math.round(peak * 160))}%`;
 
       const sec = recSamplesCount / recSampleRate;
-      recBadge.textContent = `● 錄音中 ${sec.toFixed(1)} / ${MAX_CLIP_SECONDS.toFixed(1)} 秒`;
-      if (sec >= MAX_CLIP_SECONDS) stopRecording(false);
+      recBadge.textContent = `● 錄音中 ${sec.toFixed(1)} / ${maxSec.toFixed(1)} 秒`;
+      if (sec >= maxSec) stopRecording(false);
     };
 
     recSource.connect(recProc);
@@ -2013,7 +2556,7 @@ async function startRecording() {
     recStartBtn.classList.add('recording');
     recStopBtn.disabled = false;
     recBadge.className = 'pill live';
-    recBadge.textContent = '● 錄音中 0.0 / 20.0 秒';
+    recBadge.textContent = `● 錄音中 0.0 / ${maxSec.toFixed(1)} 秒`;
     setAudioLoadStatus('錄音中… 講完請按「■ 停止錄音」', false);
   } catch (err) {
     setAudioLoadStatus(`無法啟動咪高峰：${err.message || err}`, true);
@@ -2036,8 +2579,9 @@ function stopRecording(cancelled = false) {
   recMeter.style.width = '0%';
   recBadge.className = 'pill';
 
+  const maxSec = getMaxClipSeconds();
   if (cancelled || recSamplesCount === 0) {
-    recBadge.textContent = '待機中 0.0 / 20.0 秒';
+    recBadge.textContent = `待機中 0.0 / ${maxSec.toFixed(1)} 秒`;
     return;
   }
 
@@ -2052,41 +2596,88 @@ function stopRecording(cancelled = false) {
 recStartBtn.addEventListener('click', startRecording);
 recStopBtn.addEventListener('click', () => stopRecording(false));
 
-async function loadAudioFile(file) {
+async function loadAudioFile(file, fromVideo = false) {
   if (!file) return;
-  setAudioLoadStatus(`正在解碼：${file.name}…`, false);
+  const isVideo = fromVideo || (file.type && file.type.startsWith('video/')) || /\.(mov|mp4|m4v|webm|3gp)$/i.test(file.name || '');
+  const sizeMb = file.size / (1024 * 1024);
+  if (sizeMb > 150) {
+    setAudioLoadStatus(`影片檔案過大（${sizeMb.toFixed(0)} MB），請先喺 iPhone 相簿將螢幕錄影剪短至 1 分鐘內再揀！`, true);
+    return;
+  }
+  setAudioLoadStatus(isVideo ? `正在從影片抽出音軌（${sizeMb.toFixed(1)} MB）…` : `正在解碼：${file.name}…`, false);
+  let decodeCtx = null;
   try {
     const arr = await file.arrayBuffer();
-    const decodeCtx = new AudioCtx();
-    const decoded = await decodeCtx.decodeAudioData(arr.slice(0));
+    decodeCtx = new AudioCtx();
+    const decoded = await decodeCtx.decodeAudioData(arr);
     try { await decodeCtx.close(); } catch {}
+    decodeCtx = null;
 
     const len = decoded.length, mono = new Float32Array(len), chCount = decoded.numberOfChannels;
+    let peak = 0;
     for (let c = 0; c < chCount; c++) {
       const ch = decoded.getChannelData(c);
-      for (let i = 0; i < len; i++) mono[i] += ch[i] / chCount;
+      for (let i = 0; i < len; i++) {
+        mono[i] += ch[i] / chCount;
+      }
+    }
+    for (let i = 0; i < len; i += 16) {
+      const a = Math.abs(mono[i]);
+      if (a > peak) peak = a;
     }
 
-    const baseName = (file.name || 'custom_audio').replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32) || 'custom_audio';
-    wavFileName.value = `${baseName}.wav`;
-    loadMonoSource(mono, decoded.sampleRate, `${file.name}（${decoded.duration.toFixed(1)} 秒）`);
+    const rawBase = (file.name || (isVideo ? 'video_clip' : 'custom_audio'))
+      .replace(/\.[^.]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 32);
+    const baseName = rawBase || (isVideo ? 'video_clip' : 'custom_audio');
+    wavFileName.value = sanitizeAudioFilename(baseName, getSelectedFormat());
+    const prefix = isVideo ? `影片音軌：${file.name}` : file.name;
+    loadMonoSource(mono, decoded.sampleRate, `${prefix}（${decoded.duration.toFixed(1)} 秒）`);
+    if (peak < 0.0005) {
+      setAudioLoadStatus('⚠️ 偵測到抽出嘅音軌幾乎完全靜音！請確認螢幕錄影時手機冇靜音，同埋唔係會自動靜音嘅受版權保護 App。', true);
+    }
   } catch (err) {
-    setAudioLoadStatus(`未能解碼音訊檔：${err.message || '請試用 MP3 / M4A / WAV 格式'}`, true);
+    if (decodeCtx) { try { await decodeCtx.close(); } catch {} }
+    setAudioLoadStatus(
+      isVideo
+        ? `未能直接從此影片抽出音軌（${err.message || '請確認影片包含聲音、長度喺 1 分鐘內，並用 Safari 開啟'}）`
+        : `未能解碼音訊檔：${err.message || '請試用 MP3 / M4A / WAV 格式'}`,
+      true
+    );
   }
 }
 
-audioFileInput.addEventListener('change', e => { if (e.target.files?.[0]) loadAudioFile(e.target.files[0]); });
+videoFileInput.addEventListener('change', e => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (f) loadAudioFile(f, true);
+});
+videoDropzone.addEventListener('dragover', e => { e.preventDefault(); videoDropzone.classList.add('drag'); });
+videoDropzone.addEventListener('dragleave', () => videoDropzone.classList.remove('drag'));
+videoDropzone.addEventListener('drop', e => {
+  e.preventDefault(); videoDropzone.classList.remove('drag');
+  if (e.dataTransfer.files?.[0]) loadAudioFile(e.dataTransfer.files[0], true);
+});
+
+audioFileInput.addEventListener('change', e => {
+  const f = e.target.files?.[0];
+  e.target.value = '';
+  if (f) loadAudioFile(f, false);
+});
 audioDropzone.addEventListener('dragover', e => { e.preventDefault(); audioDropzone.classList.add('drag'); });
 audioDropzone.addEventListener('dragleave', () => audioDropzone.classList.remove('drag'));
 audioDropzone.addEventListener('drop', e => {
   e.preventDefault(); audioDropzone.classList.remove('drag');
-  if (e.dataTransfer.files?.[0]) loadAudioFile(e.dataTransfer.files[0]);
+  if (e.dataTransfer.files?.[0]) loadAudioFile(e.dataTransfer.files[0], false);
 });
 
 function loadMonoSource(monoData, rate, label) {
   sourceMono = monoData;
   sourceSampleRate = rate;
   const totalSec = monoData.length / rate;
+  const maxSec = getMaxClipSeconds();
 
   trimStart.disabled = totalSec <= 1;
   trimLen.disabled = false;
@@ -2094,13 +2685,13 @@ function loadMonoSource(monoData, rate, label) {
   trimStart.max = String(Math.max(0, Number((totalSec - 1).toFixed(1))));
   trimStart.value = '0';
 
-  const maxLen = Math.min(MAX_CLIP_SECONDS, Math.max(0.5, totalSec));
+  const maxLen = Math.min(maxSec, Math.max(0.5, totalSec));
   trimLen.min = String(Math.min(1, maxLen));
   trimLen.max = String(Number(maxLen.toFixed(1)));
   trimLen.value = String(Number(maxLen.toFixed(1)));
 
   setAudioLoadStatus(`✓ 已載入：${label}`, false);
-  rebuildWav();
+  rebuildAudio();
 }
 
 function drawWaveform(startSec, lenSec) {
@@ -2109,7 +2700,7 @@ function drawWaveform(startSec, lenSec) {
   wctx.fillStyle = '#f8fafc'; wctx.fillRect(0, 0, w, h);
   if (!sourceMono || sourceMono.length === 0) {
     wctx.fillStyle = '#6c7a8e'; wctx.font = '14px sans-serif'; wctx.textAlign = 'center';
-    wctx.fillText('錄音或揀選音訊後，此處會顯示波形', w / 2, h / 2 + 5);
+    wctx.fillText('揀影片抽聲、錄音或揀音訊後，此處會顯示波形', w / 2, h / 2 + 5);
     wctx.textAlign = 'left';
     return;
   }
@@ -2145,8 +2736,18 @@ function resampleLinear(input, inRate, outRate) {
   return out;
 }
 
+function floatToInt16(samples) {
+  const out = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    out[i] = clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767);
+  }
+  return out;
+}
+
 function encodeMono16Wav(samples, sampleRate) {
-  const numSamples = samples.length, dataSize = numSamples * 2;
+  const pcm = floatToInt16(samples);
+  const dataSize = pcm.length * 2;
   const buf = new ArrayBuffer(44 + dataSize), view = new DataView(buf);
   const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
 
@@ -2157,19 +2758,33 @@ function encodeMono16Wav(samples, sampleRate) {
   view.setUint16(34, 16, true); writeStr(36, 'data'); view.setUint32(40, dataSize, true);
 
   let off = 44;
-  for (let i = 0; i < numSamples; i++) {
-    const clamped = Math.max(-1, Math.min(1, samples[i]));
-    view.setInt16(off, clamped < 0 ? Math.round(clamped * 32768) : Math.round(clamped * 32767), true);
+  for (let i = 0; i < pcm.length; i++) {
+    view.setInt16(off, pcm[i], true);
     off += 2;
   }
   return new Blob([buf], { type: 'audio/wav' });
 }
 
-function rebuildWav() {
-  if (!sourceMono) { drawWaveform(0, 0); return; }
+function encodeMonoMp3(samples, sampleRate, kbps) {
+  const pcm = floatToInt16(samples);
+  const mp3enc = new window.lamejs.Mp3Encoder(1, sampleRate, kbps);
+  const blockSize = 1152;
+  const chunks = [];
+  for (let i = 0; i < pcm.length; i += blockSize) {
+    const slice = pcm.subarray(i, i + blockSize);
+    const encoded = mp3enc.encodeBuffer(slice);
+    if (encoded.length > 0) chunks.push(new Uint8Array(encoded));
+  }
+  const endBuf = mp3enc.flush();
+  if (endBuf.length > 0) chunks.push(new Uint8Array(endBuf));
+  return new Blob(chunks, { type: 'audio/mpeg' });
+}
+
+function computeClipBounds() {
   const totalSec = sourceMono.length / sourceSampleRate;
+  const maxSec = getMaxClipSeconds();
   let startSec = Number(trimStart.value) || 0;
-  let lenSec = Math.min(MAX_CLIP_SECONDS, Number(trimLen.value) || 10);
+  let lenSec = Math.min(maxSec, Number(trimLen.value) || 15);
   if (startSec + lenSec > totalSec) {
     startSec = Math.max(0, totalSec - lenSec);
     trimStart.value = String(Number(startSec.toFixed(1)));
@@ -2177,11 +2792,22 @@ function rebuildWav() {
   lenSec = Math.min(lenSec, totalSec - startSec);
   trimStartVal.textContent = startSec.toFixed(1);
   trimLenVal.textContent = lenSec.toFixed(1);
+  return { startSec, lenSec };
+}
+
+async function rebuildAudio() {
+  if (!sourceMono) { drawWaveform(0, 0); return; }
+  const myGen = ++audioEncodeGen;
+  const { startSec, lenSec } = computeClipBounds();
   drawWaveform(startSec, lenSec);
+
+  const fmt = getSelectedFormat();
+  const [rateStr, kbpsStr] = String(wavRate.value || '22050:64').split(':');
+  const outRate = Number(rateStr) || (fmt === 'mp3' ? 22050 : 16000);
+  const outKbps = Number(kbpsStr) || 64;
 
   const i0 = Math.floor(startSec * sourceSampleRate);
   const i1 = Math.min(sourceMono.length, Math.floor((startSec + lenSec) * sourceSampleRate));
-  const outRate = Number(wavRate.value) || 16000;
   const resampled = resampleLinear(sourceMono.subarray(i0, i1), sourceSampleRate, outRate);
 
   if (wavNormalize.checked) {
@@ -2200,21 +2826,77 @@ function rebuildWav() {
     }
   }
 
-  latestWavBlob = encodeMono16Wav(resampled, outRate);
+  let blob = null;
+  let actualExt = fmt;
+  let infoLabel = '';
+
+  if (fmt === 'mp3') {
+    wavInfo.textContent = '正在轉換 MP3（請稍候 1 秒）…';
+    downloadWavBtn.disabled = true;
+    applyAudioToGistBtn.disabled = true;
+    const ok = await ensureLameJsLoaded();
+    if (myGen !== audioEncodeGen) return;
+    if (ok) {
+      try {
+        blob = encodeMonoMp3(resampled, outRate, outKbps);
+        actualExt = 'mp3';
+        infoLabel = `${lenSec.toFixed(1)} 秒 · MP3 ${outRate} Hz ${outKbps} kbps · ${(blob.size / 1024).toFixed(0)} KB`;
+      } catch {}
+    }
+    if (!blob) {
+      blob = encodeMono16Wav(resampled, outRate);
+      actualExt = 'wav';
+      infoLabel = `${lenSec.toFixed(1)} 秒 · WAV ${outRate} Hz（離線自動降級）· ${(blob.size / 1024).toFixed(0)} KB`;
+      audioStatus.className = 'status';
+      audioStatus.textContent = '⚠️ 目前離線未能載入 MP3 編碼器，已自動改用 WAV 輸出（Note 4 同樣支援）。';
+    }
+  } else {
+    blob = encodeMono16Wav(resampled, outRate);
+    actualExt = 'wav';
+    infoLabel = `${lenSec.toFixed(1)} 秒 · WAV ${outRate} Hz 單聲道 16-bit PCM · ${(blob.size / 1024).toFixed(0)} KB`;
+  }
+
+  if (myGen !== audioEncodeGen) return;
+  latestWavBlob = blob;
+  latestOutputExt = actualExt;
+  wavFileName.value = sanitizeAudioFilename(wavFileName.value, actualExt);
+  downloadWavBtn.textContent = `⬇ 下載 Note 4 專用 .${actualExt}`;
   if (latestWavUrl) URL.revokeObjectURL(latestWavUrl);
   latestWavUrl = URL.createObjectURL(latestWavBlob);
   wavPlayer.src = latestWavUrl;
 
-  wavInfo.textContent = `${lenSec.toFixed(1)} 秒 · ${outRate} Hz 單聲道 16-bit PCM · ${(latestWavBlob.size / 1024).toFixed(0)} KB`;
+  wavInfo.textContent = infoLabel;
   downloadWavBtn.disabled = false;
   applyAudioToGistBtn.disabled = false;
 }
 
-[trimStart, trimLen, wavRate, wavNormalize, wavFade].forEach(el => el.addEventListener('input', rebuildWav));
+function scheduleAudioRebuild(immediate = false) {
+  if (!sourceMono) { drawWaveform(0, 0); return; }
+  const { startSec, lenSec } = computeClipBounds();
+  drawWaveform(startSec, lenSec);
+  if (rebuildAudioTimer) clearTimeout(rebuildAudioTimer);
+  if (immediate || getSelectedFormat() === 'wav') {
+    rebuildAudio();
+  } else {
+    wavInfo.textContent = '調整中… 放手後自動轉 MP3';
+    rebuildAudioTimer = setTimeout(() => { rebuildAudio(); }, 220);
+  }
+}
+
+[trimStart, trimLen].forEach(el => {
+  el.addEventListener('input', () => scheduleAudioRebuild(false));
+  el.addEventListener('change', () => scheduleAudioRebuild(true));
+});
+[wavRate, wavNormalize, wavFade].forEach(el => el.addEventListener('input', () => scheduleAudioRebuild(true)));
+audioFormatSelect.addEventListener('change', () => {
+  syncAudioFormatUi();
+  if (sourceMono) scheduleAudioRebuild(true);
+});
+syncAudioFormatUi();
 
 downloadWavBtn.addEventListener('click', () => {
   if (!latestWavBlob) return;
-  const fname = sanitizeWavFilename(wavFileName.value);
+  const fname = sanitizeAudioFilename(wavFileName.value, latestOutputExt);
   wavFileName.value = fname;
   const a = document.createElement('a');
   a.href = latestWavUrl; a.download = fname;
@@ -2224,19 +2906,20 @@ downloadWavBtn.addEventListener('click', () => {
 });
 
 applyAudioToGistBtn.addEventListener('click', () => {
-  const fname = sanitizeWavFilename(wavFileName.value);
+  const fname = sanitizeAudioFilename(wavFileName.value, latestOutputExt);
   wavFileName.value = fname;
   soundMode.value = 'wav';
   gistAudioUrlInput.value = `${GITHUB_RAW_BASE}${fname}`;
   const wavRep = Number(wavRepeatSelect.value) || 1;
   gistRepeatSelect.value = String(Math.max(1, Math.min(5, wavRep)));
-  if (!gistSoundIdInput.value) {
-    const stamp = new Date().toISOString().slice(5, 16).replace(/[-T:]/g, '');
-    gistSoundIdInput.value = `voice-${stamp}`;
-  }
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  gistSoundIdInput.value = `voice-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+  syncMasterVisibility();
+  rebuildMasterJson();
   switchTab('gist');
   masterStatus.className = 'status ok';
-  masterStatus.textContent = `✓ 已自動填入 audio_url（${fname}）及重播 ${gistRepeatSelect.value} 次，記得先將 .wav 上載到 GitHub bus-art 倉庫！`;
+  masterStatus.textContent = `✓ 已自動填入 audio_url（${fname}）、新播放編號（${gistSoundIdInput.value}）及重播 ${gistRepeatSelect.value} 次，記得先將檔案上載到 GitHub bus-art 倉庫！`;
 });
 
 // ================= KAOMOJI QUICK-COPY DRAWER =================
@@ -2299,8 +2982,362 @@ function initKaomojiDrawer() {
   addChips(KAOMOJI_BASIC, kaomojiBasicGrid, false);
 }
 
+// ================= STANDBY PAGE TEMPLATE LIBRARY =================
+const SAVED_PRESETS_KEY = 'happybus_1210_saved_presets_v1';
+const presetDrawer = document.getElementById('presetDrawer');
+const presetCountPill = document.getElementById('presetCountPill');
+const presetNameInput = document.getElementById('presetNameInput');
+const savePresetBtn = document.getElementById('savePresetBtn');
+const exportPresetsBtn = document.getElementById('exportPresetsBtn');
+const importPresetsBtn = document.getElementById('importPresetsBtn');
+const importPresetsFile = document.getElementById('importPresetsFile');
+const presetStatus = document.getElementById('presetStatus');
+const savedPresetsList = document.getElementById('savedPresetsList');
+
+function decodeTink1(code) {
+  if (!code || typeof code !== 'string' || !code.startsWith('TINK1:')) return null;
+  try {
+    const bin = atob(code.slice(6));
+    if (bin.length < 8) return null;
+    if (bin.charCodeAt(0) !== 0x54 || bin.charCodeAt(1) !== 0x49 ||
+        bin.charCodeAt(2) !== 0x4E || bin.charCodeAt(3) !== 0x4B) return null;
+    const w = bin.charCodeAt(4) | (bin.charCodeAt(5) << 8);
+    const h = bin.charCodeAt(6) | (bin.charCodeAt(7) << 8);
+    const bpr = Math.ceil(w / 8);
+    if (w <= 0 || h <= 0 || w > 376 || h > 224 || bin.length < 8 + bpr * h) return null;
+    const bits = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        bits[y * w + x] = (bin.charCodeAt(8 + y * bpr + (x >> 3)) & (0x80 >> (x & 7))) ? 1 : 0;
+      }
+    }
+    return { w, h, bits };
+  } catch {
+    return null;
+  }
+}
+
+function layoutModeForArtDims(w, h) {
+  if (h >= 200) return 'poster';
+  if (h >= 140) return 'large';
+  if (w > 210) return 'full';
+  return 'left';
+}
+
+function loadSavedPresets() {
+  try {
+    const raw = localStorage.getItem(SAVED_PRESETS_KEY);
+    if (!raw) return [];
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistSavedPresets(list) {
+  try {
+    localStorage.setItem(SAVED_PRESETS_KEY, JSON.stringify(list));
+    return true;
+  } catch (err) {
+    presetStatus.className = 'status err';
+    presetStatus.textContent = `儲存空間不足，未能保存（可先匯出備份並刪除舊模板）：${err.message || err}`;
+    return false;
+  }
+}
+
+function captureCurrentStandbySnapshot(name, existingId) {
+  const artSrc = artSource.value || 'default';
+  const artB64 = artSrc === 'custom_b64' ? (latestArtCode || '') : '';
+  const decoded = artB64 ? decodeTink1(artB64) : null;
+  const artLayout = decoded ? layoutModeForArtDims(decoded.w, decoded.h) : (layoutMode ? layoutMode.value : 'left');
+  return {
+    id: existingId || (`preset_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`),
+    name: (name || '').trim() || `${(routeInput.value || '1210').trim()} ${(titleInput.value || '待機頁').trim()}`.slice(0, 32),
+    savedAt: new Date().toISOString().slice(0, 16).replace('T', ' '),
+    useLocalBlessing: useLocalBlessingChk.checked,
+    route: routeInput.value,
+    title: titleInput.value,
+    message: msgInput.value,
+    signature: sigInput.value,
+    artSource: artSrc,
+    artUrl: artUrlInput.value,
+    artB64: artB64,
+    layoutMode: artLayout,
+    soundMode: soundMode.value,
+    soundBuiltin: soundBuiltinSelect.value,
+    audioUrl: gistAudioUrlInput.value,
+    soundNotes: soundNotesInput.value,
+    volOverride: volOverride.checked,
+    vol: gistVolRange.value,
+    repeat: gistRepeatSelect.value,
+    nfcUrl: gistNfcUrlInput.value,
+    replyEnabled: replyEnabledChk.checked,
+    replyPrompt: replyPromptInput.value,
+    replyCount: replyCountSelect.value,
+    replyOpts: replyOptInputs.map(i => i.value)
+  };
+}
+
+function saveCurrentAsStandbyPreset(nameInput) {
+  const list = loadSavedPresets();
+  const snap = captureCurrentStandbySnapshot(nameInput);
+  list.unshift(snap);
+  if (persistSavedPresets(list)) {
+    presetNameInput.value = '';
+    presetStatus.className = 'status ok';
+    presetStatus.textContent = `✓ 已儲存待機頁面模板「${snap.name}」！日後隨時可一鍵套用。`;
+    renderSavedPresets();
+  }
+}
+
+function applyStandbyPreset(preset) {
+  if (!preset) return;
+  useLocalBlessingChk.checked = Boolean(preset.useLocalBlessing);
+  if (preset.route !== undefined) routeInput.value = preset.route;
+  if (preset.title !== undefined) titleInput.value = preset.title;
+  if (preset.message !== undefined) msgInput.value = preset.message;
+  if (preset.signature !== undefined) sigInput.value = preset.signature;
+
+  loadedImage = null;
+  if (preset.artSource === 'custom_b64' && preset.artB64) {
+    latestArtCode = preset.artB64;
+    artSource.value = 'custom_b64';
+    const dec = decodeTink1(preset.artB64);
+    if (dec) {
+      layoutMode.value = layoutModeForArtDims(dec.w, dec.h);
+    } else if (preset.layoutMode) {
+      layoutMode.value = preset.layoutMode;
+    }
+  } else {
+    latestArtCode = '';
+    artSource.value = preset.artSource || 'default';
+    if (preset.layoutMode) layoutMode.value = preset.layoutMode;
+  }
+  artUrlInput.value = preset.artUrl || '';
+
+  if (preset.soundMode) soundMode.value = preset.soundMode;
+  if (preset.soundBuiltin) soundBuiltinSelect.value = preset.soundBuiltin;
+  gistAudioUrlInput.value = preset.audioUrl || '';
+  soundNotesInput.value = preset.soundNotes || '';
+  volOverride.checked = Boolean(preset.volOverride);
+  if (preset.vol !== undefined) gistVolRange.value = String(preset.vol);
+  if (preset.repeat !== undefined) gistRepeatSelect.value = String(preset.repeat);
+  gistNfcUrlInput.value = preset.nfcUrl || '';
+
+  replyEnabledChk.checked = preset.replyEnabled !== false;
+  replyPromptInput.value = preset.replyPrompt || '';
+  if (preset.replyCount !== undefined) replyCountSelect.value = String(preset.replyCount);
+  if (Array.isArray(preset.replyOpts)) {
+    preset.replyOpts.slice(0, 4).forEach((v, idx) => {
+      if (replyOptInputs[idx] && v !== undefined) replyOptInputs[idx].value = v;
+    });
+  }
+
+  rebuildMasterJson();
+  renderAll();
+  presetStatus.className = 'status ok';
+  presetStatus.textContent = `✓ 已套用模板「${preset.name}」！右邊 blessing.json 已即時更新，可直接複製貼去 Gist。`;
+}
+
+function drawPresetThumbnail(canvas, preset) {
+  const tctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  tctx.fillStyle = '#f6f6f4';
+  tctx.fillRect(0, 0, W, H);
+  tctx.fillStyle = '#161616';
+  tctx.fillRect(0, 0, W, 9);
+  tctx.fillStyle = '#f6f6f4';
+  tctx.font = 'bold 7px monospace';
+  tctx.fillText(String(preset.route || '1210').slice(0, 6), 3, 7);
+
+  const code = preset.artSource === 'custom_b64'
+    ? preset.artB64
+    : (preset.artSource === 'orig_bus' ? ORIG_BUS_TINK1 : '');
+  const dec = code ? decodeTink1(code) : null;
+  if (dec) {
+    const off = document.createElement('canvas');
+    off.width = dec.w; off.height = dec.h;
+    const octx = off.getContext('2d');
+    const imgData = octx.createImageData(dec.w, dec.h);
+    const d = imgData.data;
+    for (let i = 0; i < dec.w * dec.h; i++) {
+      const dark = dec.bits[i] === 1;
+      const p = i * 4;
+      d[p] = dark ? 0x16 : 0xf6; d[p+1] = dark ? 0x16 : 0xf6; d[p+2] = dark ? 0x16 : 0xf4; d[p+3] = 0xff;
+    }
+    octx.putImageData(imgData, 0, 0);
+    const areaX = 3, areaY = 12, areaW = W - 6, areaH = H - 15;
+    const scale = Math.min(areaW / dec.w, areaH / dec.h);
+    const dw = Math.max(1, Math.round(dec.w * scale));
+    const dh = Math.max(1, Math.round(dec.h * scale));
+    tctx.drawImage(off, areaX + Math.floor((areaW - dw) / 2), areaY + Math.floor((areaH - dh) / 2), dw, dh);
+  } else {
+    tctx.fillStyle = '#161616';
+    tctx.strokeStyle = '#161616';
+    tctx.strokeRect(4.5, 13.5, W - 9, H - 18);
+    tctx.font = '10px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    tctx.textAlign = 'center';
+    const tag = preset.artSource === 'art_url' ? '🌐 外鏈圖' : '🐶 預設巴士';
+    tctx.fillText(tag, W / 2, 34);
+    tctx.font = '8px "PingFang HK", "Microsoft JhengHei", sans-serif';
+    tctx.fillText(String(preset.title || '生日快樂').slice(0, 10), W / 2, 50);
+    tctx.textAlign = 'left';
+  }
+}
+
+function renderSavedPresets() {
+  const list = loadSavedPresets();
+  presetCountPill.textContent = `${list.length} 個模板`;
+  savedPresetsList.innerHTML = '';
+  if (!list.length) {
+    savedPresetsList.innerHTML = '<p class="sub" style="grid-column:1/-1;">尚未儲存任何待機頁面模板。設計好文字／圖畫後，喺上方輸入名稱按「💾 儲存目前頁面」就會出現喺呢度！</p>';
+    return;
+  }
+
+  const layoutLabelMap = {
+    left: '左半插畫',
+    full: '上半橫幅',
+    large: '大半版＋單行字',
+    poster: '全版相片'
+  };
+
+  list.forEach((preset, index) => {
+    const card = document.createElement('div');
+    card.className = 'preset-item';
+
+    const thumb = document.createElement('canvas');
+    thumb.className = 'preset-thumb';
+    thumb.width = 92; thumb.height = 69;
+    drawPresetThumbnail(thumb, preset);
+
+    const meta = document.createElement('div');
+    meta.className = 'preset-meta';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'preset-title';
+    titleEl.textContent = preset.name || `待機模板 ${index + 1}`;
+
+    const artTag = preset.artSource === 'custom_b64'
+      ? (layoutLabelMap[preset.layoutMode] || '自訂圖畫')
+      : (preset.artSource === 'orig_bus' ? '原版雙層巴士' : (preset.artSource === 'art_url' ? '外鏈圖片' : '小狗等巴士'));
+    const descEl = document.createElement('div');
+    descEl.className = 'preset-desc';
+    descEl.textContent = `${preset.route || '1210'} · ${artTag} · ${preset.savedAt || ''}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'preset-actions';
+
+    const applyBtn = document.createElement('button');
+    applyBtn.type = 'button';
+    applyBtn.className = 'primary';
+    applyBtn.textContent = '✅ 套用';
+    applyBtn.addEventListener('click', () => applyStandbyPreset(preset));
+
+    const updateBtn = document.createElement('button');
+    updateBtn.type = 'button';
+    updateBtn.className = 'soft';
+    updateBtn.textContent = '🔄 覆寫';
+    updateBtn.addEventListener('click', () => {
+      if (!window.confirm(`確定用目前頁面設定覆寫模板「${preset.name}」？`)) return;
+      const cur = loadSavedPresets();
+      const idx = cur.findIndex(p => p.id === preset.id);
+      if (idx >= 0) {
+        cur[idx] = captureCurrentStandbySnapshot(preset.name, preset.id);
+        if (persistSavedPresets(cur)) {
+          presetStatus.className = 'status ok';
+          presetStatus.textContent = `✓ 已覆寫更新模板「${preset.name}」。`;
+          renderSavedPresets();
+        }
+      }
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.textContent = '🗑️';
+    delBtn.title = '刪除此模板';
+    delBtn.addEventListener('click', () => {
+      if (!window.confirm(`確定刪除模板「${preset.name}」？`)) return;
+      const next = loadSavedPresets().filter(p => p.id !== preset.id);
+      if (persistSavedPresets(next)) {
+        presetStatus.className = 'status ok';
+        presetStatus.textContent = `✓ 已刪除模板「${preset.name}」。`;
+        renderSavedPresets();
+      }
+    });
+
+    actions.appendChild(applyBtn);
+    actions.appendChild(updateBtn);
+    actions.appendChild(delBtn);
+    meta.appendChild(titleEl);
+    meta.appendChild(descEl);
+    meta.appendChild(actions);
+    card.appendChild(thumb);
+    card.appendChild(meta);
+    savedPresetsList.appendChild(card);
+  });
+}
+
+savePresetBtn.addEventListener('click', () => {
+  saveCurrentAsStandbyPreset(presetNameInput.value);
+});
+
+exportPresetsBtn.addEventListener('click', () => {
+  const list = loadSavedPresets();
+  if (!list.length) {
+    presetStatus.className = 'status err';
+    presetStatus.textContent = '目前未有已儲存嘅待機頁面模板可以匯出。';
+    return;
+  }
+  const blob = new Blob([JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), presets: list }, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '1210bus_standby_presets.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  presetStatus.className = 'status ok';
+  presetStatus.textContent = `✓ 已匯出 ${list.length} 個待機模板備份檔（1210bus_standby_presets.json）！`;
+});
+
+importPresetsBtn.addEventListener('click', () => importPresetsFile.click());
+importPresetsFile.addEventListener('change', async e => {
+  const file = e.target.files?.[0];
+  importPresetsFile.value = '';
+  if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.presets) ? parsed.presets : null);
+    if (!incoming) throw new Error('檔案格式不正確');
+    const current = loadSavedPresets();
+    const byId = new Map(current.map(p => [p.id, p]));
+    let added = 0;
+    incoming.forEach(item => {
+      if (item && typeof item === 'object' && item.name) {
+        const id = item.id || (`preset_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`);
+        byId.set(id, { ...item, id });
+        added++;
+      }
+    });
+    const merged = Array.from(byId.values());
+    if (persistSavedPresets(merged)) {
+      presetStatus.className = 'status ok';
+      presetStatus.textContent = `✓ 已成功匯入 ${added} 個待機頁面模板！`;
+      renderSavedPresets();
+      presetDrawer.open = true;
+    }
+  } catch (err) {
+    presetStatus.className = 'status err';
+    presetStatus.textContent = `匯入失敗：${err.message || err}`;
+  }
+});
+
 // ================= INIT =================
 initKaomojiDrawer();
+renderSavedPresets();
+if (loadSavedPresets().length > 0) presetDrawer.open = true;
 restoreDraftState();
 rebuildMasterJson();
 renderAll();
