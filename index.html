@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="1210幸福巴士總控台" />
-<title>1210幸福巴士 遠端總控台 v1.1.4（一鍵寫 Gist＋多時段同步＋模板庫＋MP3）</title>
+<title>1210幸福巴士 遠端總控台 v1.1.5（一鍵寫 Gist＋多時段同步＋模板庫＋MP3）</title>
 <style>
   :root {
     --bg: #f4f6f9; --card: #ffffff; --text: #142033; --muted: #5a697e;
@@ -161,7 +161,7 @@
 <body>
 <div class="wrap">
   <div class="card">
-    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.4</span></h1>
+    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.5</span></h1>
     <p class="sub">一站式修改所有 GitHub Gist 遠端設定（祝福語、休眠回覆頁＋即時預覽、待機圖畫、錄音／手機影片抽聲轉 MP3・WAV、NFC 連結、每日喚醒與遠端 OTA 更新），100% 本地處理！</p>
     <div id="iosFileWarn" class="warn-banner">
       <strong>iPhone / 本地檔案提示：</strong>如果你係喺 iOS「檔案」App 預覽開呢個 HTML，蘋果會停用相簿、咪高峰同網絡載入；請用 <strong>GitHub Pages（https://）</strong>網址喺 Safari 開啟。
@@ -425,7 +425,7 @@
           <h3>🚀 遠端推送韌體更新（指定版本號 ota_target）</h3>
           <div class="row">
             <label for="otaTargetInput">目標韌體版本號（ota_target，留空＝不推送更新）</label>
-            <input id="otaTargetInput" type="text" maxlength="24" placeholder="例如 1.1.4（需先將對應 .bin 與 ota-manifest.json 上載到 bus-art）" spellcheck="false" />
+            <input id="otaTargetInput" type="text" maxlength="24" placeholder="例如 1.1.5（需先將對應 .bin 與 ota-manifest.json 上載到 bus-art）" spellcheck="false" />
             <p class="sub">只會喺目標版本高於機身目前版本，而且<strong>充電中或電量 ≥ 40%</strong> 先會自動更新；完成重啟後會經 Telegram 回報俾你！</p>
           </div>
         </div>
