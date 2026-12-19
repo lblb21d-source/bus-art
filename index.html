@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="1210幸福巴士總控台" />
-<title>1210幸福巴士 遠端總控台 v1.1.5（一鍵寫 Gist＋多時段同步＋模板庫＋MP3）</title>
+<title>1210幸福巴士 遠端總控台 v1.1.6（一鍵傳 MP3＋雲端音訊庫＋一鍵寫 Gist）</title>
 <style>
   :root {
     --bg: #f4f6f9; --card: #ffffff; --text: #142033; --muted: #5a697e;
@@ -156,12 +156,22 @@
   .preset-desc { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .preset-actions { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 4px; }
   .preset-actions button { padding: 5px 8px; font-size: 12px; border-radius: 7px; }
+  .cloud-audio-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin-top: 10px; }
+  .cloud-audio-item {
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: #fafbfd;
+    display: grid; gap: 6px;
+  }
+  .cloud-audio-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+  .cloud-audio-name { font-weight: 700; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cloud-audio-meta { font-size: 12px; color: var(--muted); }
+  .cloud-audio-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .cloud-audio-actions button { padding: 6px 9px; font-size: 12.5px; border-radius: 7px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="card">
-    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.5</span></h1>
+    <h1>🚌 1210幸福巴士 遠端總控台 <span class="pill" style="vertical-align:middle;">v1.1.6</span></h1>
     <p class="sub">一站式修改所有 GitHub Gist 遠端設定（祝福語、休眠回覆頁＋即時預覽、待機圖畫、錄音／手機影片抽聲轉 MP3・WAV、NFC 連結、每日喚醒與遠端 OTA 更新），100% 本地處理！</p>
     <div id="iosFileWarn" class="warn-banner">
       <strong>iPhone / 本地檔案提示：</strong>如果你係喺 iOS「檔案」App 預覽開呢個 HTML，蘋果會停用相簿、咪高峰同網絡載入；請用 <strong>GitHub Pages（https://）</strong>網址喺 Safari 開啟。
@@ -791,43 +801,102 @@
       </div>
 
       <div class="card">
-        <h2>2. 試聽、下載 MP3 / WAV 並套用到 Gist 總控台</h2>
+        <h2>2. 試聽、一鍵直傳 GitHub 並套用到 Gist</h2>
 
         <div style="margin-top:8px;padding:12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
           <div style="font-size:13px;font-weight:600;">轉換後音訊預覽（<span id="wavInfo">尚未錄音或載入影片／音訊</span>）</div>
           <audio id="wavPlayer" controls playsinline></audio>
         </div>
 
-        <div class="btns">
-          <button id="downloadWavBtn" class="primary" type="button" disabled>⬇ 下載 Note 4 專用 .mp3</button>
-          <button id="applyAudioToGistBtn" class="soft" type="button" disabled>✓ 套用網址到 Gist 總控台</button>
+        <div class="btns-1" style="margin-top:10px;">
+          <button id="uploadAudioToGithubBtn" class="primary" type="button" disabled>☁️ 一鍵直傳 GitHub 並套用到 Gist</button>
         </div>
+        <label class="check" style="margin-top:8px;">
+          <input id="autoPushGistAfterUploadChk" type="checkbox" checked />
+          <span>上載音訊成功後，自動同時「🚀 直接寫入 Gist」（需已設定 Gist Token）</span>
+        </label>
 
-        <a class="link-soft" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">
-          上載下載好嘅 .mp3 / .wav 去 GitHub bus-art 倉庫 →
-        </a>
+        <div class="btns">
+          <button id="downloadWavBtn" class="soft" type="button" disabled>⬇ 下載 .mp3（備用）</button>
+          <button id="applyAudioToGistBtn" type="button" disabled>✓ 僅套用網址到總控台</button>
+        </div>
 
         <p id="audioStatus" class="status"></p>
 
+        <details id="repoTokenDrawer" class="kaomoji-drawer" style="margin-top:10px;">
+          <summary>
+            <span>🔑 一鍵直傳音訊設定（<code>bus-art</code> 專用 Token）</span>
+            <span id="repoTokenPill" class="pill">未設定</span>
+          </summary>
+          <div class="controls" style="margin-top:8px;">
+            <p class="sub">
+              採用最安全嘅 <strong>Fine-grained Token</strong>（只鎖定單一 <code>bus-art</code> 倉庫，完全觸及唔到其他倉庫），Token 只會存喺你呢部機瀏覽器 <code>localStorage</code>。
+            </p>
+            <div class="row">
+              <label for="repoTokenInput">GitHub Fine-grained Token（只限 <code>bus-art</code> · Contents: Read &amp; write）</label>
+              <input id="repoTokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="貼上 github_pat_ 開頭嘅 Token" />
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="saveRepoTokenBtn" class="primary small" type="button">💾 儲存到本地</button>
+              <button id="testRepoTokenBtn" class="soft small" type="button">🔍 測試倉庫連線</button>
+              <button id="clearRepoTokenBtn" class="small" type="button">🗑️ 清除 Token</button>
+            </div>
+            <a class="link-soft" style="margin-top:2px;font-size:13px;padding:8px 10px;" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">
+              去 GitHub 產生 bus-art 專用 Fine-grained Token →
+            </a>
+            <p class="sub">
+              <strong>3 步設定：</strong>① Repository access 揀 <strong>Only select repositories</strong> → 只勾 <code>lblb21d-source/bus-art</code>；② Permissions → Repository permissions → <strong>Contents</strong> 揀 <strong>Read and write</strong>；③ Generate token 後複製貼入上方。
+            </p>
+            <p id="repoTokenStatus" class="status" style="margin-top:0;"></p>
+          </div>
+        </details>
+
+        <a class="link-soft" href="https://github.com/lblb21d-source/bus-art/upload/main" target="_blank" rel="noopener">
+          （備用）手動前往 GitHub bus-art 倉庫上載 →
+        </a>
+
         <p class="sub" style="margin-top:12px;">
-          <strong>使用流程：</strong><br>
-          1. 揀手機螢幕錄影／影片、即場錄音或音樂檔 → 裁剪 1–60 秒片段 → 試聽滿意後按 <strong>「⬇ 下載 Note 4 專用 .mp3」</strong>。<br>
-          2. 按 <strong>「上載去 GitHub bus-art 倉庫」</strong>，把剛下載嘅 <code>.mp3</code> 上載並 Commit。<br>
-          3. 按 <strong>「✓ 套用網址到 Gist 總控台」</strong>，系統會自動填入 <code>audio_url</code> 同全新 <code>sound_id</code>，再跳返總控台複製貼上 Gist！<br>
-          <span style="color:var(--muted);">💡 小提示：如果用 iPhone 螢幕錄影抽聲，請確保錄影時手機冇靜音，同埋唔係受版權保護會自動靜音嘅串流 App（例如 Apple Music / Netflix；YouTube 網頁版／IG／相簿影片都可以正常錄到聲）。</span>
+          <strong>極速流程：</strong><br>
+          1. 揀手機螢幕錄影／影片、即場錄音或音樂檔 → 裁剪 1–60 秒並試聽。<br>
+          2. 直接按 <strong>「☁️ 一鍵直傳 GitHub 並套用到 Gist」</strong> → 2 秒自動上載 `.mp3`、刷新新 `sound_id` 兼寫入 Gist！<br>
+          <span style="color:var(--muted);">💡 小提示：如果用 iPhone 螢幕錄影抽聲，請確保錄影時手機冇靜音，同埋唔係受版權保護會自動靜音嘅串流 App（例如 Apple Music / Netflix）。</span>
         </p>
       </div>
+    </div>
+
+    <!-- CLOUD AUDIO LIBRARY -->
+    <div class="card" style="margin-top:14px;">
+      <div class="rec-head">
+        <h2 style="margin:0;">📂 雲端已上載音訊庫（<code>bus-art</code> 倉庫）</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="cloudAudioCountPill" class="pill">未載入</span>
+          <button id="refreshCloudAudioBtn" class="soft small" type="button">🔄 重新整理</button>
+        </div>
+      </div>
+      <p class="sub" style="margin-top:4px;">
+        直接瀏覽倉庫內已上載嘅 <code>.mp3</code> / <code>.wav</code>：可以隨時<strong>試聽</strong>、<strong>一按重用套用到 Gist</strong>，或使用上面設定好嘅 <code>bus-art</code> Token <strong>直接刪除</strong>舊檔。
+      </p>
+      <div id="cloudAudioPreviewWrap" class="hidden" style="margin-top:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:#f8fafc;">
+        <div id="cloudAudioPreviewLabel" style="font-size:13px;font-weight:600;margin-bottom:4px;">正在試聽…</div>
+        <audio id="cloudAudioPlayer" controls playsinline></audio>
+      </div>
+      <p id="cloudAudioStatus" class="status" style="margin-top:8px;"></p>
+      <div id="cloudAudioList" class="cloud-audio-list"></div>
     </div>
   </div>
 </div>
 
 <script>
 const GIST_ID = '976a1797d9beef439c8a8d198447a3d5';
-const LIVE_GIST_RAW_URL = `https://gist.githubusercontent.com/lblb21d-source/${GIST_ID}/raw`;
-const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/lblb21d-source/bus-art/main/';
+const GITHUB_REPO_OWNER = 'lblb21d-source';
+const GITHUB_REPO_NAME = 'bus-art';
+const GITHUB_REPO_BRANCH = 'main';
+const LIVE_GIST_RAW_URL = `https://gist.githubusercontent.com/${GITHUB_REPO_OWNER}/${GIST_ID}/raw`;
+const GITHUB_RAW_BASE = `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${GITHUB_REPO_BRANCH}/`;
 const STORAGE_KEY = 'happybus1210_gist_studio_v4';
 const LEGACY_STORAGE_KEY = 'transitink_gist_studio_v3';
 const GIST_TOKEN_STORAGE_KEY = 'happybus1210_gh_gist_token_v1';
+const REPO_TOKEN_STORAGE_KEY = 'happybus1210_gh_repo_token_v1';
 const ORIG_BUS_TINK1 = 'TINK1:VElOS8gAbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/////////////8AAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAgAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAAAAACAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAgAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAIAAAAAAAAAAAAAEAAAAAAAAAAAAAAf///////////////////////gAAAAAAAAf///////////////////////+AAAAAAAAPAAAAAAAAAAAAAAAAAAAAAAADwAAAAAAAHAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAAADgAAAAAAAAAAAAAAAAAAAAAAABwAAAAANhwAAAAAAAAAAAAAAAAAAAAAAAAOAAAAAH8YAAAAAAAAAAAAAAAAAAAAAP//xgAAAAB/OAAAAAAAAAAAAAAAAAAAAAH//+cAAAAAPjAP///AH///gD///wB///4D/k/zAAAAABwwEAAAICAAAEBAAACAgAABA/wH8wAAAAAIMCAAABBAAAAggAAAQQAAAIP8B/MAAAAAADAgAAAQQAAAIIAAAEEAAACD/g/zAAAAAAAwIAAAEEAAACCAAABBAAAAg/8f8wAAAAAAMCAAABBAAAAggAAAQQAAAIP/v/MAAAAAADAgAAAQQAAAIIAAAEEAAACD///zAAAAAAAwIAAAEEAAACCAAABBAAAAgf//4wAAAAAAMCAAABBAAAAggAAAQQAAAID//8MAAAAAADAgAAAQQA2AIIAAAEEAAACAAAADAAAAAAAwIAAAEEAfwCCAAABBAAAAgAAAAwAAAAAAMCAAABBAH8AggAAAQQAAAIH//+MAAAAAADAgAAAQQA+AIIAAAEEAAACDAAAzAAAAAIAwIAAAEEAHACCAAABBAAAAggAAEwAAAADAMCAAABBAAgAggAAAQQAAAIIAABMAAAAAwDAgAAAQQAAAIIAAAEEAAACCAAATAAAAAIAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAgAAAQQAAAIIAAAEEAAACCAAATAAAAAAAwIAAAEEAAACCAAABBAAAAggAAEwAAAAAAMCAAABBAAAAggAAAQQAAAIIAABMAAAAAADAQAAAgIAAAQEAAAICAAAEDAAAzAAAAAAAwD///wB///4A///8Af//+Af//4wAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAADAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAA//////////////////////////wAAAAAAP/////////////////////////8AAfwAAD//////////////////////////AAb7AAAwAAAAAAAAAAAAAAAAAAAAAAAAAwALBoAAMAAAAAAAAAAAAAAAAAAAAAAAAAMAHAHAAD//////////////////////////ADAAYAAwAAAAAAAAAAAAAAAAAAAAAAAAAwBQAFAAMAAAAAAAAAAAAAAAAAAAAAAAAAMEYAAwADAAAAAAAAAAAAAAAAAAAAAAAAADDqDYKAAwAAAAAAAAAAAAAAAAH///gH//ww7B/BgAMA////AH///4A///wDACAMCAACMOwfwYADAQAAAICAAABAQAACAgAgBBAAAT/sD4GAAwIAAABBAAAAIIAAAQJ/L+QQAAEw7AcBgAMCAAAAQQAAACCAAAECQSgkEAABMOwCAYADAgAAAEEAAAAggAABAkEoJBAAATDqAAKAAwIAAABBAAAAIIAAAQJBKCQQAAEw5gADAAMCAAAAQQAAACCAAAECQSgkEAABMEUABQADAgAAAEEAAAAggAABAkEoJBAAATADAAYAAwIAAABBAAAAIIAAAQJBKCQQAAEwAcAcAAMCAAAAQQAAACCAAAECQSgkEAABMACwaAADAgAAAEEAAAAggAABAkEoJBAAATAAb7AAAwIAAABBAAAAIIAAAQJBKCQQAAEwAB/AAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAkEoJBAAATAABgAAAwIAAABBAAAAIIAAAQJBKCQQAAEwAAYAAAMCAAAAQQAAACCAAAECQSgkEAABMAAGAAADAgAAAEEAAAAggAABAn8v5BAAATAABgAAAwIAAABBAAAAIIAAAQIAIAQQAAEwAAYAAAMBAAAAgIAAAEBAAAICACAECAACMAAGAAADAP///wB///+AP//8AgAgBAf//DAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAAAwAAYAAAMAAAAAAAAAAAAAAAACACAEAAAAMAAGAAADAAAAAAAAAAAAAAAAAgAgBAAABDAABgAAAwAAAAAAAAAAAAAAAAIAIAQAAB8wAAYAAAMAAAAAAAAAAAAAAAACACAEAAAfMAAGAAADAAAAAAAAAAAAAAAAAgAgAAAAO7AABgAAAwAAAAAAAAAAAAAAAAIAIAAAAB8wAAYAAAMAAAAAgAAAAAAAAAACACAIAAAfMAAGAAADAAAAD/gAAAAAAAAAAgAg/4AABDAABgAAAwAAAD/+AAAAAAAAAAIAA//gAAAwAAYAAAOAAAB//wAAAAAAAAACAAf/8AAB/AAGAAABgAAA//+AAAAAAAAAAgAP//gAAfwABgAAAcAAAf9/wAAAAAAAAAMAH/f8AAH8AAYAAADgAAH4D8AAAAAAAAAB/h+A/AAB/AAGAAAAcAAD8AfgAAAAAAAAAAA/AH4AA4AABgAAADwAA+AD4AAAAAAAAAAAPgA+AA8AAAYAAAAf/+Pgg+P//////////j4IPj/+AAAGAAAAB//j4cPj//////////4+HD4/+AAABgAAAAAAB8Ph8AAAAAAAAAAAfD4fAAAAAAYAAAAAAAPhw+AAAAAAAAAAAD4cPgAAAAAGAAAAAAAD4IPgAAAAAAAAAAA+CD4AAAAABgAAAAAAA+AD4AAAAAAAAAAAPgA+AAAAAAYAAAAAAAPwB+AAAAAAAAAAAD8AfgAAAAAGAAAAAAAB+A/AAAAAAAAAAAAfgPwAAAAABgAAAAAAAf9/wAAAAAAAAAAAH/f8AAAAAAYAAAAAAAD//4AAAAAAAAAAAA//+AAAAAAGAAAAAAAAf/8AAAAAAAAAAAAH//AAAAAABgAAAAAAAD/+AAAAAAAAAAAAA//gAAAAAAYAAAAAAAAP+AAAAAAAAAAAAAD/gAAAAAAGAAAAAAAAAIAAAAAAAAAAAAAACAAAAAAABgAP////////////////////////////////8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/8AD/wAP/AA/8AD/wAP/AA/8AD/wAP/AA=';
 
 // ================= TABS =================
@@ -854,6 +923,9 @@ function switchTab(which) {
   if (which === 'gist') rebuildMasterJson();
   if (which === 'reply') { rebuildMasterJson(); renderReplyPreview(); }
   if (which === 'art') renderAll();
+  if (which === 'audio' && !cloudAudioLoadedOnce) {
+    loadCloudAudioLibrary(false);
+  }
 }
 tabBtns.gist.addEventListener('click', () => switchTab('gist'));
 tabBtns.reply.addEventListener('click', () => switchTab('reply'));
@@ -2378,9 +2450,26 @@ const wavNormalize = document.getElementById('wavNormalize');
 const wavFade = document.getElementById('wavFade');
 const wavInfo = document.getElementById('wavInfo');
 const wavPlayer = document.getElementById('wavPlayer');
+const uploadAudioToGithubBtn = document.getElementById('uploadAudioToGithubBtn');
+const autoPushGistAfterUploadChk = document.getElementById('autoPushGistAfterUploadChk');
 const downloadWavBtn = document.getElementById('downloadWavBtn');
 const applyAudioToGistBtn = document.getElementById('applyAudioToGistBtn');
 const audioStatus = document.getElementById('audioStatus');
+const repoTokenDrawer = document.getElementById('repoTokenDrawer');
+const repoTokenPill = document.getElementById('repoTokenPill');
+const repoTokenInput = document.getElementById('repoTokenInput');
+const saveRepoTokenBtn = document.getElementById('saveRepoTokenBtn');
+const testRepoTokenBtn = document.getElementById('testRepoTokenBtn');
+const clearRepoTokenBtn = document.getElementById('clearRepoTokenBtn');
+const repoTokenStatus = document.getElementById('repoTokenStatus');
+const cloudAudioCountPill = document.getElementById('cloudAudioCountPill');
+const refreshCloudAudioBtn = document.getElementById('refreshCloudAudioBtn');
+const cloudAudioPreviewWrap = document.getElementById('cloudAudioPreviewWrap');
+const cloudAudioPreviewLabel = document.getElementById('cloudAudioPreviewLabel');
+const cloudAudioPlayer = document.getElementById('cloudAudioPlayer');
+const cloudAudioStatus = document.getElementById('cloudAudioStatus');
+const cloudAudioList = document.getElementById('cloudAudioList');
+let cloudAudioLoadedOnce = false;
 
 let sourceMono = null;
 let sourceSampleRate = 16000;
@@ -2424,7 +2513,7 @@ function syncAudioFormatUi() {
     recBadge.textContent = `待機中 0.0 / ${maxSec.toFixed(1)} 秒`;
   }
   wavFileName.value = sanitizeAudioFilename(wavFileName.value, fmt);
-  downloadWavBtn.textContent = `⬇ 下載 Note 4 專用 .${fmt}`;
+  downloadWavBtn.textContent = `⬇ 下載 .${fmt}（備用）`;
 
   if (fmt === 'mp3') {
     wavRate.innerHTML = [
@@ -2832,6 +2921,7 @@ async function rebuildAudio() {
 
   if (fmt === 'mp3') {
     wavInfo.textContent = '正在轉換 MP3（請稍候 1 秒）…';
+    if (uploadAudioToGithubBtn) uploadAudioToGithubBtn.disabled = true;
     downloadWavBtn.disabled = true;
     applyAudioToGistBtn.disabled = true;
     const ok = await ensureLameJsLoaded();
@@ -2860,12 +2950,13 @@ async function rebuildAudio() {
   latestWavBlob = blob;
   latestOutputExt = actualExt;
   wavFileName.value = sanitizeAudioFilename(wavFileName.value, actualExt);
-  downloadWavBtn.textContent = `⬇ 下載 Note 4 專用 .${actualExt}`;
+  downloadWavBtn.textContent = `⬇ 下載 .${actualExt}（備用）`;
   if (latestWavUrl) URL.revokeObjectURL(latestWavUrl);
   latestWavUrl = URL.createObjectURL(latestWavBlob);
   wavPlayer.src = latestWavUrl;
 
   wavInfo.textContent = infoLabel;
+  if (uploadAudioToGithubBtn) uploadAudioToGithubBtn.disabled = false;
   downloadWavBtn.disabled = false;
   applyAudioToGistBtn.disabled = false;
 }
@@ -2905,11 +2996,9 @@ downloadWavBtn.addEventListener('click', () => {
   audioStatus.textContent = `✓ 已開始下載 ${fname}！上載去 GitHub bus-art 後即可按「✓ 套用網址到 Gist 總控台」。`;
 });
 
-applyAudioToGistBtn.addEventListener('click', () => {
-  const fname = sanitizeAudioFilename(wavFileName.value, latestOutputExt);
-  wavFileName.value = fname;
+function applyAudioUrlToGistForm(fname, rawUrl, autoSwitchTab = true) {
   soundMode.value = 'wav';
-  gistAudioUrlInput.value = `${GITHUB_RAW_BASE}${fname}`;
+  gistAudioUrlInput.value = rawUrl || `${GITHUB_RAW_BASE}${fname}`;
   const wavRep = Number(wavRepeatSelect.value) || 1;
   gistRepeatSelect.value = String(Math.max(1, Math.min(5, wavRep)));
   const now = new Date();
@@ -2917,10 +3006,373 @@ applyAudioToGistBtn.addEventListener('click', () => {
   gistSoundIdInput.value = `voice-${pad(now.getMonth() + 1)}${pad(now.getDate())}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
   syncMasterVisibility();
   rebuildMasterJson();
-  switchTab('gist');
+  if (autoSwitchTab) {
+    switchTab('gist');
+  }
+}
+
+applyAudioToGistBtn.addEventListener('click', () => {
+  const fname = sanitizeAudioFilename(wavFileName.value, latestOutputExt);
+  wavFileName.value = fname;
+  applyAudioUrlToGistForm(fname, `${GITHUB_RAW_BASE}${fname}`, true);
   masterStatus.className = 'status ok';
   masterStatus.textContent = `✓ 已自動填入 audio_url（${fname}）、新播放編號（${gistSoundIdInput.value}）及重播 ${gistRepeatSelect.value} 次，記得先將檔案上載到 GitHub bus-art 倉庫！`;
 });
+
+// ================= GITHUB REPO DIRECT AUDIO UPLOAD & CLOUD AUDIO LIBRARY =================
+function getSavedRepoToken() {
+  try { return (localStorage.getItem(REPO_TOKEN_STORAGE_KEY) || '').trim(); } catch { return ''; }
+}
+
+function getEffectiveRepoWriteToken() {
+  const dedicated = getSavedRepoToken();
+  if (dedicated) return dedicated;
+  return (repoTokenInput?.value || '').trim();
+}
+
+function refreshRepoTokenUi() {
+  const tok = getSavedRepoToken();
+  if (tok) {
+    repoTokenPill.className = 'pill ok';
+    repoTokenPill.textContent = `已儲存（${tok.slice(0, 10)}…）`;
+    repoTokenInput.placeholder = '已安全儲存 bus-art 專用 Token（重新輸入可覆蓋）';
+  } else {
+    repoTokenPill.className = 'pill';
+    repoTokenPill.textContent = '未設定';
+    repoTokenInput.placeholder = '貼上 github_pat_ 開頭嘅 Token';
+  }
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const res = String(reader.result || '');
+      const comma = res.indexOf(',');
+      if (comma < 0) reject(new Error('Base64 轉換失敗'));
+      else resolve(res.slice(comma + 1));
+    };
+    reader.onerror = () => reject(new Error('讀取音訊檔失敗'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function githubRepoApiHeaders(token) {
+  const headers = {
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28'
+  };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
+
+saveRepoTokenBtn.addEventListener('click', () => {
+  const val = (repoTokenInput.value || '').trim();
+  if (!val) {
+    repoTokenStatus.className = 'status err';
+    repoTokenStatus.textContent = '請先貼上 bus-art Fine-grained Token。';
+    return;
+  }
+  try {
+    localStorage.setItem(REPO_TOKEN_STORAGE_KEY, val);
+    repoTokenInput.value = '';
+    refreshRepoTokenUi();
+    repoTokenStatus.className = 'status ok';
+    repoTokenStatus.textContent = '✓ 已安全儲存到本機瀏覽器！可以按「🔍 測試倉庫連線」驗證權限。';
+  } catch (err) {
+    repoTokenStatus.className = 'status err';
+    repoTokenStatus.textContent = `儲存失敗（請確認非無痕模式）：${err.message || err}`;
+  }
+});
+
+testRepoTokenBtn.addEventListener('click', async () => {
+  const tok = (repoTokenInput.value || '').trim() || getSavedRepoToken();
+  if (!tok) {
+    repoTokenStatus.className = 'status err';
+    repoTokenStatus.textContent = '尚未輸入或儲存 bus-art Token。';
+    return;
+  }
+  repoTokenStatus.className = 'status';
+  repoTokenStatus.textContent = '正在連線驗證 bus-art 倉庫權限…';
+  try {
+    const resp = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}`, {
+      headers: githubRepoApiHeaders(tok),
+      cache: 'no-store'
+    });
+    if (resp.status === 401) throw new Error('Token 無效或已過期（HTTP 401）');
+    if (resp.status === 403 || resp.status === 404) throw new Error('Token 無權存取 bus-art 倉庫（HTTP ' + resp.status + '）');
+    if (!resp.ok) throw new Error(`GitHub API 錯誤 HTTP ${resp.status}`);
+    const data = await resp.json();
+    const canPush = Boolean(data.permissions?.push);
+    repoTokenStatus.className = canPush ? 'status ok' : 'status err';
+    repoTokenStatus.textContent = canPush
+      ? `✅ 連線成功！已取得 ${data.full_name} 寫入權限，可以直接一鍵上載／刪除 MP3！`
+      : `⚠️ 讀得到 ${data.full_name}，但似乎未開啟 Contents: Read and write 寫入權限，請檢查 Token 設定。`;
+  } catch (err) {
+    repoTokenStatus.className = 'status err';
+    repoTokenStatus.textContent = `連線測試失敗：${err.message || err}`;
+  }
+});
+
+clearRepoTokenBtn.addEventListener('click', () => {
+  try { localStorage.removeItem(REPO_TOKEN_STORAGE_KEY); } catch {}
+  repoTokenInput.value = '';
+  refreshRepoTokenUi();
+  repoTokenStatus.className = 'status ok';
+  repoTokenStatus.textContent = '✓ 已清除本機儲存嘅 bus-art Token。';
+});
+
+uploadAudioToGithubBtn.addEventListener('click', async () => {
+  if (!latestWavBlob) return;
+  let token = getEffectiveRepoWriteToken();
+  if (!token) {
+    if (repoTokenDrawer) repoTokenDrawer.open = true;
+    audioStatus.className = 'status err';
+    audioStatus.textContent = '請先展開下方「🔑 一鍵直傳音訊設定」，貼入一次 bus-art 專用 Fine-grained Token！';
+    if (repoTokenInput) repoTokenInput.focus();
+    return;
+  }
+  if (!getSavedRepoToken() && repoTokenInput.value.trim()) {
+    try { localStorage.setItem(REPO_TOKEN_STORAGE_KEY, token); } catch {}
+    repoTokenInput.value = '';
+    refreshRepoTokenUi();
+  }
+
+  const fname = sanitizeAudioFilename(wavFileName.value, latestOutputExt);
+  wavFileName.value = fname;
+  const apiUrl = `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${encodeURIComponent(fname)}`;
+
+  uploadAudioToGithubBtn.disabled = true;
+  downloadWavBtn.disabled = true;
+  applyAudioToGistBtn.disabled = true;
+  audioStatus.className = 'status';
+  audioStatus.textContent = `☁️ 正在上載 ${fname}（${(latestWavBlob.size / 1024).toFixed(0)} KB）到 GitHub bus-art…`;
+
+  try {
+    // 1. Check if same filename already exists so we can pass its sha to overwrite cleanly
+    let existingSha = null;
+    const headResp = await fetch(`${apiUrl}?ref=${GITHUB_REPO_BRANCH}&t=${Date.now()}`, {
+      headers: githubRepoApiHeaders(token),
+      cache: 'no-store'
+    });
+    if (headResp.ok) {
+      const meta = await headResp.json();
+      if (meta && meta.sha) existingSha = meta.sha;
+    } else if (headResp.status === 401) {
+      throw new Error('bus-art Token 無效或已過期（HTTP 401）');
+    } else if (headResp.status === 403) {
+      throw new Error('bus-art Token 權限不足（HTTP 403）');
+    }
+
+    // 2. Convert Blob to Base64 and PUT to GitHub Contents API
+    const b64 = await blobToBase64(latestWavBlob);
+    const putBody = {
+      message: `Upload ${fname} via 1210 Happy Bus console`,
+      content: b64,
+      branch: GITHUB_REPO_BRANCH
+    };
+    if (existingSha) putBody.sha = existingSha;
+
+    const putResp = await fetch(apiUrl, {
+      method: 'PUT',
+      headers: {
+        ...githubRepoApiHeaders(token),
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(putBody)
+    });
+    if (putResp.status === 401) throw new Error('bus-art Token 無效或已過期（HTTP 401）');
+    if (putResp.status === 403 || putResp.status === 404) {
+      throw new Error('無權寫入 bus-art 倉庫，請確認 Fine-grained Token 已選 bus-art 並開啟 Contents: Read and write');
+    }
+    if (!putResp.ok) {
+      let msg = `HTTP ${putResp.status}`;
+      try { const j = await putResp.json(); if (j?.message) msg += ` ${j.message}`; } catch {}
+      throw new Error(msg);
+    }
+
+    // 3. Apply URL & fresh sound_id to Gist form
+    const rawUrl = `${GITHUB_RAW_BASE}${fname}`;
+    const shouldAutoPushGist = Boolean(autoPushGistAfterUploadChk?.checked && getSavedGistToken());
+    applyAudioUrlToGistForm(fname, rawUrl, !shouldAutoPushGist);
+
+    // 4. Refresh Cloud Audio Library in background
+    loadCloudAudioLibrary(true);
+
+    if (shouldAutoPushGist) {
+      audioStatus.className = 'status';
+      audioStatus.textContent = `✓ ${fname} 已成功上載到 GitHub！正在自動寫入 Gist…`;
+      await pushMasterJsonToGist(audioStatus);
+      if (audioStatus.className.includes('ok')) {
+        audioStatus.textContent = `✅ 一條龍完成！已上載 ${fname} 到 bus-art，並直接寫入 Gist（新編號 ${gistSoundIdInput.value}）！`;
+      }
+    } else {
+      masterStatus.className = 'status ok';
+      masterStatus.textContent = `✅ 已直傳 ${fname} 上 GitHub bus-art 並自動填入 audio_url 與新編號（${gistSoundIdInput.value}）！按「🚀 一鍵直接寫入 Gist」即生效。`;
+    }
+  } catch (err) {
+    audioStatus.className = 'status err';
+    audioStatus.textContent = `直傳失敗：${err.message || err}`;
+  } finally {
+    uploadAudioToGithubBtn.disabled = !latestWavBlob;
+    downloadWavBtn.disabled = !latestWavBlob;
+    applyAudioToGistBtn.disabled = !latestWavBlob;
+  }
+});
+
+async function loadCloudAudioLibrary(silent = false) {
+  cloudAudioLoadedOnce = true;
+  if (!silent) {
+    cloudAudioStatus.className = 'status';
+    cloudAudioStatus.textContent = '正在讀取 GitHub bus-art 音訊清單…';
+  }
+  const tok = getSavedRepoToken();
+  try {
+    const resp = await fetch(
+      `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents?ref=${GITHUB_REPO_BRANCH}&t=${Date.now()}`,
+      { headers: githubRepoApiHeaders(tok), cache: 'no-store' }
+    );
+    if (!resp.ok) {
+      if (resp.status === 403) throw new Error('GitHub API 查詢過頻，請貼入 bus-art Token 後再按重新整理');
+      throw new Error(`HTTP ${resp.status}`);
+    }
+    const items = await resp.json();
+    if (!Array.isArray(items)) throw new Error('回傳格式異常');
+    const audioFiles = items
+      .filter(it => it && it.type === 'file' && /\.(mp3|wav)$/i.test(it.name || ''))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name)));
+
+    cloudAudioCountPill.textContent = `${audioFiles.length} 個音訊`;
+    cloudAudioCountPill.className = audioFiles.length > 0 ? 'pill ok' : 'pill';
+    renderCloudAudioLibrary(audioFiles);
+    if (!silent) {
+      cloudAudioStatus.className = 'status ok';
+      cloudAudioStatus.textContent = audioFiles.length
+        ? `✓ 已載入 ${audioFiles.length} 個雲端音訊檔。`
+        : '目前 bus-art 倉庫內未有 .mp3 或 .wav 音訊檔。';
+    }
+  } catch (err) {
+    cloudAudioCountPill.textContent = '載入失敗';
+    cloudAudioCountPill.className = 'pill warn';
+    if (!silent) {
+      cloudAudioStatus.className = 'status err';
+      cloudAudioStatus.textContent = `讀取雲端音訊庫失敗：${err.message || err}`;
+    }
+  }
+}
+
+function renderCloudAudioLibrary(files) {
+  cloudAudioList.innerHTML = '';
+  if (!files.length) {
+    cloudAudioList.innerHTML = '<p class="sub" style="grid-column:1/-1;">尚未上載任何音訊。喺上方揀影片或錄音後按「☁️ 一鍵直傳 GitHub」就會出現喺呢度！</p>';
+    return;
+  }
+
+  files.forEach(item => {
+    const isMp3 = /\.mp3$/i.test(item.name);
+    const rawUrl = `${GITHUB_RAW_BASE}${encodeURIComponent(item.name)}`;
+    const sizeKb = item.size ? `${Math.max(1, Math.round(item.size / 1024))} KB` : '未知大小';
+
+    const card = document.createElement('div');
+    card.className = 'cloud-audio-item';
+
+    const head = document.createElement('div');
+    head.className = 'cloud-audio-head';
+    const nameEl = document.createElement('div');
+    nameEl.className = 'cloud-audio-name';
+    nameEl.title = item.name;
+    nameEl.textContent = `${isMp3 ? '🎵' : '🎙️'} ${item.name}`;
+    const badge = document.createElement('span');
+    badge.className = isMp3 ? 'pill ok' : 'pill';
+    badge.textContent = isMp3 ? 'MP3' : 'WAV';
+    head.appendChild(nameEl);
+    head.appendChild(badge);
+
+    const meta = document.createElement('div');
+    meta.className = 'cloud-audio-meta';
+    meta.textContent = `${sizeKb} · ${isMp3 ? 'Note 4 支援最長 60 秒' : 'Note 4 支援最長 20 秒'}`;
+
+    const actions = document.createElement('div');
+    actions.className = 'cloud-audio-actions';
+
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'soft';
+    playBtn.textContent = '▶ 試聽';
+    playBtn.addEventListener('click', () => {
+      cloudAudioPreviewWrap.classList.remove('hidden');
+      cloudAudioPreviewLabel.textContent = `正在試聽雲端檔：${item.name}（${sizeKb}）`;
+      cloudAudioPlayer.src = `${rawUrl}?t=${Date.now()}`;
+      cloudAudioPlayer.play().catch(() => {});
+    });
+
+    const useBtn = document.createElement('button');
+    useBtn.type = 'button';
+    useBtn.className = 'primary';
+    useBtn.textContent = '✅ 套用到 Gist';
+    useBtn.addEventListener('click', () => {
+      applyAudioUrlToGistForm(item.name, `${GITHUB_RAW_BASE}${item.name}`, true);
+      masterStatus.className = 'status ok';
+      masterStatus.textContent = `✓ 已從雲端音訊庫套用 ${item.name} 並刷新新編號（${gistSoundIdInput.value}），按「🚀 一鍵直接寫入 Gist」即可播放！`;
+    });
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.textContent = '🗑️ 刪除';
+    delBtn.addEventListener('click', async () => {
+      const tok = getEffectiveRepoWriteToken();
+      if (!tok) {
+        if (repoTokenDrawer) repoTokenDrawer.open = true;
+        cloudAudioStatus.className = 'status err';
+        cloudAudioStatus.textContent = '刪除雲端檔需要先喺上方設定 bus-art 專用 Token！';
+        if (repoTokenInput) repoTokenInput.focus();
+        return;
+      }
+      if (!window.confirm(`確定由 GitHub bus-art 永久刪除「${item.name}」？`)) return;
+      delBtn.disabled = true;
+      cloudAudioStatus.className = 'status';
+      cloudAudioStatus.textContent = `正在刪除 ${item.name}…`;
+      try {
+        const delResp = await fetch(
+          `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/contents/${encodeURIComponent(item.name)}`,
+          {
+            method: 'DELETE',
+            headers: {
+              ...githubRepoApiHeaders(tok),
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              message: `Delete ${item.name} via 1210 Happy Bus console`,
+              sha: item.sha,
+              branch: GITHUB_REPO_BRANCH
+            })
+          }
+        );
+        if (delResp.status === 401) throw new Error('bus-art Token 無效或已過期（HTTP 401）');
+        if (delResp.status === 403 || delResp.status === 404) throw new Error('無權刪除檔案，請確認 Token 具備 Contents: Read and write 權限');
+        if (!delResp.ok) throw new Error(`HTTP ${delResp.status}`);
+        cloudAudioStatus.className = 'status ok';
+        cloudAudioStatus.textContent = `✓ 已成功刪除雲端音訊「${item.name}」。`;
+        loadCloudAudioLibrary(true);
+      } catch (err) {
+        delBtn.disabled = false;
+        cloudAudioStatus.className = 'status err';
+        cloudAudioStatus.textContent = `刪除失敗：${err.message || err}`;
+      }
+    });
+
+    actions.appendChild(playBtn);
+    actions.appendChild(useBtn);
+    actions.appendChild(delBtn);
+    card.appendChild(head);
+    card.appendChild(meta);
+    card.appendChild(actions);
+    cloudAudioList.appendChild(card);
+  });
+}
+
+refreshCloudAudioBtn.addEventListener('click', () => loadCloudAudioLibrary(false));
+refreshRepoTokenUi();
 
 // ================= KAOMOJI QUICK-COPY DRAWER =================
 const KAOMOJI_FEATURED = [
